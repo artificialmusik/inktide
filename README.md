@@ -6,6 +6,8 @@ A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating
 
 ## Showcase
 
+![A moving preview of the desktop: scrolling windows, the dashboard, and wallpapers splashing in](docs/showcase.gif)
+
 https://github.com/user-attachments/assets/4def0c11-0959-4dbf-8f97-4a94f70f7025
 
 **[Download the full showcase with sound](https://github.com/artificialmusik/inktide/raw/main/docs/showcase.mp4)** (2 minutes 18 seconds, 20 MB). Private details are pixelated.
