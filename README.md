@@ -4,6 +4,14 @@ A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating
 
 > A personal setup, shared as is. It was built and tried on one desktop PC with two monitors. Expect to adjust sizes on other screens.
 
+## Showcase
+
+[![A moving preview of the desktop: scrolling windows, the dashboard, and wallpapers splashing in](docs/showcase.gif)](docs/showcase.mp4)
+
+**[Watch the full showcase with sound](docs/showcase.mp4)** (2 minutes 18 seconds). Private details are pixelated.
+
+The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axenide/Ambxst), and the moving waves are a Steam Workshop live wallpaper. Neither is included in this repository. The music was generated for this video.
+
 ## What you get
 
 - **Bars:** top bars for each monitor and an auto-hiding dock. One click swaps top and bottom.
