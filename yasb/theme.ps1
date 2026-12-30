@@ -207,5 +207,8 @@ foreach ($name in $files[$Target]) {
     if ((Get-Content $file -Raw -ErrorAction SilentlyContinue) -ne "$theme`r`n") { Set-Content $file $theme }
 }
 # Windows wears the main bar's colors too, when that switch is on
-if ($Target -ne 'side') { & "$PSScriptRoot\windows_colors.ps1" -Do sync }
+# Telling every open program takes a couple of seconds, so it runs on its own
+if ($Target -ne 'side' -and (Test-Path "$env:LOCALAPPDATA\YASB\windows-colors.before.json")) {
+    Start-Process conhost.exe -ArgumentList "--headless pwsh -NoProfile -File `"$PSScriptRoot\windows_colors.ps1`" -Do sync"
+}
 ConvertTo-Json -Compress @{ scheme = $Scheme; mode = $Mode; opacity = $Opacity; contrast = $Contrast; saturation = $Saturation; accent = $accent; second = $second }

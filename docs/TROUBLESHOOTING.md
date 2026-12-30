@@ -14,7 +14,7 @@ Look in `%USERPROFILE%\.config\yasb\yasb.log` first.
 | Two copies of a tray program | It was started with administrator rights; start it normally. |
 | Very high graphics load from live wallpapers | Choose a lower quality preset in Frame. |
 
-## A change to a widget does nothing, or the island will not open after `yasbc reload`
+## A change to a widget does nothing
 
 Quit YASB and start it again. Imported widget files are cached until a full restart.
 
