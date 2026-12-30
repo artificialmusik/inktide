@@ -10,7 +10,7 @@ import Yasb.Common
 import "../IslandFront"
 import "../IslandPlayer"
 import "../IslandMonitor"
-import "../IslandTune"
+import "../IslandChroma"
 import "../IslandCalendar"
 import "../IslandClock"
 import "../IslandWeather"
@@ -836,7 +836,7 @@ Item {
                     }
 
                     // Wallpapers and color schemes
-                    IslandTune {
+                    IslandChroma {
                         onCloseRequested: root.close()
                         onChanging: { panel.holding = true; hold.restart() }
                         anchors.fill: parent

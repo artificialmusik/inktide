@@ -148,6 +148,11 @@ Item {
         painter.start()
     }
 
+    // The hue the saturation track is drawn in; kept while the color is turned all the way to grey
+    property real trackHue: 0.06
+    readonly property real liveHue: theme.colors.accent.hsvHue
+    onLiveHueChanged: if (liveHue >= 0) trackHue = liveHue
+
     // Two colors of your own
     property string tab: "themes"
     property color first: "#FF5C05"
@@ -616,13 +621,34 @@ Item {
                 width: 272
                 height: 18
                 radius: 9
-                color: page.theme.colors.control
+                color: "#2A2A2E"
+                Canvas {
+                    anchors.fill: parent
+                    property color tint: page.theme.colors.accent
+                    onTintChanged: requestPaint()
+                    onPaint: {
+                        const c = getContext("2d")
+                        c.reset()
+                        c.beginPath(); c.roundedRect(0, 0, width, height, height / 2, height / 2); c.clip()
+                        c.fillStyle = "#8A8A90"
+                        for (let x = 0; x < width; x += 6)
+                            for (let y = 0; y < height; y += 6)
+                                if ((x + y) % 12 === 0) c.fillRect(x, y, 6, 6)
+                        const g = c.createLinearGradient(0, 0, width, 0)
+                        g.addColorStop(0, Qt.rgba(tint.r, tint.g, tint.b, 0.15))
+                        g.addColorStop(1, Qt.rgba(tint.r, tint.g, tint.b, 1))
+                        c.fillStyle = g
+                        c.fillRect(0, 0, width, height)
+                    }
+                }
                 Rectangle {
                     x: ((dim.pressed ? dim.at : page.solid) - 0.3) / 0.7 * (parent.width - width)
                     width: 18
                     height: 18
                     radius: 9
-                    color: page.theme.colors.accent
+                    color: "transparent"
+                    border.width: 3
+                    border.color: "#FFFFFF"
                 }
                 MouseArea {
                     id: dim
@@ -644,16 +670,29 @@ Item {
                     spacing: 6
                     Words { text: knob.modelData + "  " + (slide.pressed ? slide.at : page.level(knob.modelData)); font.pixelSize: 12; color: page.theme.colors.textSecondary }
                     Rectangle {
+                        id: track
                         width: 272
                         height: 18
                         radius: 9
-                        color: page.theme.colors.control
+                        readonly property bool colors: knob.modelData === "Saturation"
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: track.colors ? Qt.hsva(0, 0, 0.75, 1) : "#2E2E33" }
+                            GradientStop { position: 0.5; color: track.colors ? Qt.hsva(page.trackHue, 0.6, 0.9, 1) : "#77777E" }
+                            GradientStop { position: 1; color: track.colors ? Qt.hsva(page.trackHue, 1, 1, 1) : "#FFFFFF" }
+                        }
+                        // Contrast: the same letters, faint at one end and crisp at the other
+                        Text { visible: !track.colors; x: 14; anchors.verticalCenter: parent.verticalCenter; text: "Aa"; font.pixelSize: 12; font.weight: 700; color: "#55555C" }
+                        Text { visible: !track.colors; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: "Aa"; font.pixelSize: 12; font.weight: 700; color: "#000000" }
                         Rectangle {
                             x: (slide.pressed ? slide.at : page.level(knob.modelData)) / 100 * (parent.width - width)
                             width: 18
                             height: 18
                             radius: 9
-                            color: page.theme.colors.accent
+                            color: "transparent"
+                            border.width: 3
+                            border.color: "#FFFFFF"
+                            Rectangle { anchors.fill: parent; anchors.margins: -1; radius: 10; color: "transparent"; border.color: "#66000000" }
                         }
                         MouseArea {
                             id: slide
