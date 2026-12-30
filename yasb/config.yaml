@@ -1,0 +1,44 @@
+# YASB 3.
+update_check: false
+theme: blackgold
+bars:
+  dock:
+    screens:
+      - primary
+      - SECOND_SCREEN_NAME
+    layout: islands
+    edge: bottom
+    thickness: 52
+    length: auto
+    align: center
+    auto_hide: always
+    reserve_space: false
+    always_on_top: true
+    backdrop: false
+    widgets:
+      center: [Dock]
+  main:
+    edge: top
+    screens:
+      - primary
+    layout: islands
+    thickness: 40
+    reserve_space: true
+    backdrop: true
+    widgets:
+      left: [HomeMenu, GlazewmWorkspaces, LayoutMain, ActiveWindow]
+      center: [MediaPill, AiUsage, Island, WeatherPill, Notices]
+      right: [TraySlide, Updates, Apps, Bin, FileShare, Bluetooth, Network, Drawer, Dnd, BatteryRing, QuickLaunch, SystemOverview, PowerMenu, EdgeVolume]
+  side:
+    theme: side
+    edge: top
+    screens:
+      - SECOND_SCREEN_NAME
+    layout: islands
+    thickness: 40
+    reserve_space: true
+    backdrop: true
+    widgets:
+      left: [GlazewmWorkspaces, LayoutSide, ActiveWindow]
+      center: [MediaPill, AiUsage, Island, WeatherPill, Notices]
+      right: [SystemOverview]

@@ -1,0 +1,42 @@
+# yasb-desktop
+
+A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating bars, an island that opens into a dashboard, live and still wallpapers, and colors that follow the picture. The look is inspired by [Ambxst](https://github.com/Axenide/Ambxst) and Ax-Shell from the Linux world.
+
+> A personal setup, shared as is. It was built and tried on one desktop PC with two monitors. Expect to adjust sizes on other screens.
+
+## What you get
+
+- **Bars:** top bars for each monitor and an auto-hiding dock. One click swaps top and bottom.
+- **Island:** dashboard, media, calendar, clock, system, AI usage, weather, notifications and wallpapers in one large drop-down.
+- **Wallpapers:** still pictures or live ones (through [Frame](https://github.com/aliumutidiz/frame-rust)), different on each monitor.
+- **Colors:** presets, colors matched to the picture, your own two tones, dark or light, opacity, contrast and saturation, and optionally Windows itself following along.
+- **Extras:** per-app volume, screen color picker, sliding tray, Ctrl+drag to reorder bar items.
+
+Full tour: [docs/FEATURES.md](docs/FEATURES.md).
+
+## Quick start
+
+```powershell
+pwsh -File .\install.ps1 -Preview .\preview
+```
+
+That writes the files to `.\preview` so you can look first. To install for real, see [docs/INSTALL.md](docs/INSTALL.md).
+
+## Documentation
+
+| Page | What is in it |
+|---|---|
+| [Install](docs/INSTALL.md) | Requirements, steps, what to do afterwards, undo |
+| [Features](docs/FEATURES.md) | What each part does and how to use it |
+| [Customize](docs/CUSTOMIZE.md) | Bars, screens, colors, your own widgets |
+| [Scripts](docs/SCRIPTS.md) | What every script and helper command does |
+| [Privacy and security](docs/PRIVACY.md) | What is read, what goes over the network, what changes Windows |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Problems met while building it, and their fixes |
+
+## What is not included
+
+No installers, no third-party programs, no Workshop or Ambxst artwork. The nine pictures in `yasb/wallpapers` were generated for this setup.
+
+## Credits and licences
+
+Built on [YASB](https://github.com/amnweb/yasb) by amnweb (MIT, see [LICENSES/YASB-MIT.txt](LICENSES/YASB-MIT.txt)). Several widgets (`Cpu`, `Disk`, `Gpu`, `Memory`, `Media`, `GlazewmWorkspaces`) are YASB's own with small changes, and the Claude usage widget began as `amnweb.claudeusage`. Tiling is [Astur](https://github.com/Page011/Astur). No licence has been chosen yet for the rest of this repository.

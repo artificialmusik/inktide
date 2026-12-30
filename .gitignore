@@ -1,0 +1,9 @@
+helper/target/
+*.exe
+*.msi
+*.zip
+personal.json
+nexus-token.txt
+calendar-urls.txt
+*.before-kit-*
+preview/

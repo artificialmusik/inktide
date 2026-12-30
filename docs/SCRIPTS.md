@@ -1,0 +1,19 @@
+# Scripts and helper
+
+| Script | Does |
+|---|---|
+| `theme.ps1` | writes the color themes |
+| `windows_colors.ps1` | `-Do on/off/sync/info`: Windows follows the bar |
+| `live_wallpaper.ps1` | opens Frame; pauses, shows, hides it per screen; sets a still picture per screen |
+| `pick_color.ps1` | screen eyedropper |
+| `calendar.ps1` | reads your iCal links into a local cache |
+| `ai_usage.ps1`, `codex_usage.ps1`, `claude_renew.ps1` | AI limits; see Privacy |
+| `clock_zones.ps1` | time zone offsets |
+| `dock_pin.ps1`, `flip_bars.ps1`, `reorder.ps1` | edit `config.yaml` for you |
+| `media_apps.ps1` | finds installed media apps and their icons |
+| `phone_bt.ps1` | battery of a Bluetooth phone |
+| `share_check.ps1` | whether a file server answers |
+| `sys_panel.ps1`, `sys_stats.ps1` | local system readings and panel |
+
+## The helper (`helper/`, Rust)
+`yasb-panel.exe` draws a few instant drop-downs and answers the bar's frequent questions (processor, audio, layout, a phone over adb) as JSON. `yasb-query.exe` is the same program marked as a console program, so starting it does not flash the busy pointer. Both are built by `install.ps1`.
