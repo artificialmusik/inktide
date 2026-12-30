@@ -19,7 +19,7 @@ Item {
         id: check
         command: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{{HOME_FWD}}/.config/yasb/share_check.ps1", "-Server", root.server]
         format: "json"
-        interval: 30000
+        interval: 60000
     }
 
     Process {

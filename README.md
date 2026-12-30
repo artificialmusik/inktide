@@ -39,4 +39,6 @@ No installers, no third-party programs, no Workshop or Ambxst artwork. The nine 
 
 ## Credits and licences
 
+Inspired by [Ambxst](https://github.com/Axenide/Ambxst), [Ax-Shell](https://github.com/Axenide/Ax-Shell), [Caelestia](https://github.com/caelestia-dots/shell), [Elegante](https://github.com/Tanishquasar/elegante) and [skwd-wall](https://github.com/liixini/skwd-wall). Who inspired what, and every project this relies on: [docs/CREDITS.md](docs/CREDITS.md).
+
 Built on [YASB](https://github.com/amnweb/yasb) by amnweb (MIT, see [LICENSES/YASB-MIT.txt](LICENSES/YASB-MIT.txt)). Several widgets (`Cpu`, `Disk`, `Gpu`, `Memory`, `Media`, `GlazewmWorkspaces`) are YASB's own with small changes, and the Claude usage widget began as `amnweb.claudeusage`. Tiling is [Astur](https://github.com/Page011/Astur). No licence has been chosen yet for the rest of this repository.

@@ -28,7 +28,7 @@ bars:
     widgets:
       left: [HomeMenu, GlazewmWorkspaces, LayoutMain, ActiveWindow]
       center: [MediaPill, AiUsage, Island, WeatherPill, Notices]
-      right: [TraySlide, Updates, Apps, Bin, FileShare, Bluetooth, Network, Drawer, Dnd, BatteryRing, QuickLaunch, SystemOverview, PowerMenu, EdgeVolume]
+      right: [Looks, TraySlide, Updates, Apps, Bin, FileShare, Bluetooth, Network, Drawer, Dnd, BatteryRing, QuickLaunch, SystemOverview, PowerMenu, EdgeVolume]
   side:
     theme: side
     edge: top
@@ -41,4 +41,4 @@ bars:
     widgets:
       left: [GlazewmWorkspaces, LayoutSide, ActiveWindow]
       center: [MediaPill, AiUsage, Island, WeatherPill, Notices]
-      right: [SystemOverview]
+      right: [Looks, SystemOverview]

@@ -1,5 +1,5 @@
 # Drives Frame (live wallpapers): opens it, or presses its own system-wide shortcuts.
-param([ValidateSet('open', 'pause', 'next', 'info', 'play', 'hide', 'still')][string]$Do = 'open', [string]$Screen = '', [string]$Picture = '')   # "x,y" of one screen; empty for all
+param([ValidateSet('open', 'pause', 'next', 'info', 'play', 'hide', 'still', 'which')][string]$Do = 'open', [string]$Screen = '', [string]$Picture = '')   # "x,y" of one screen; empty for all
 $settings = "$env:APPDATA\frame-rust\settings.json"
 $running = Get-Process frame-rust -ErrorAction SilentlyContinue | Select-Object -First 1
 $paused = "$env:LOCALAPPDATA\YASB\frame-paused"    # there while the bar has paused Frame
@@ -81,6 +81,50 @@ if ($Do -eq 'info') {
     return
 }
 
+# What a screen shows: Frame's live wallpaper, or else the Windows picture for that screen
+if ($Do -eq 'which') {
+    $x, $y = $Screen -split ',' | ForEach-Object { [int]$_ }
+    Add-Type @'
+using System; using System.Runtime.InteropServices;
+[StructLayout(LayoutKind.Sequential)] public struct ScreenRect { public int Left, Top, Right, Bottom; }
+[ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IDesktopWallpaper {
+    void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor, [MarshalAs(UnmanagedType.LPWStr)] string picture);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor);
+    [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint index);
+    uint GetMonitorDevicePathCount();
+    ScreenRect GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string monitor);
+}
+public static class ScreenPaper {
+    public static string Get(int x, int y) {
+        var desk = (IDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")));
+        for (uint i = 0; i < desk.GetMonitorDevicePathCount(); i++) {
+            var id = desk.GetMonitorDevicePathAt(i);
+            ScreenRect r;
+            try { r = desk.GetMonitorRECT(id); } catch (COMException) { continue; }
+            if (Math.Abs(r.Left - x) <= 100 && Math.Abs(r.Top - y) <= 100) return desk.GetWallpaper(id);
+        }
+        return "";
+    }
+    public static bool Set(int x, int y, string picture) {
+        var desk = (IDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")));
+        for (uint i = 0; i < desk.GetMonitorDevicePathCount(); i++) {
+            var id = desk.GetMonitorDevicePathAt(i);
+            ScreenRect r;
+            try { r = desk.GetMonitorRECT(id); } catch (COMException) { continue; }   // unplugged screens
+            if (Math.Abs(r.Left - x) > 100 || Math.Abs(r.Top - y) > 100) continue;
+            desk.SetWallpaper(id, picture);
+            return true;
+        }
+        return false;
+    }
+}
+'@
+    $live = [bool]($running -and (@(Get-Wallpapers) | Where-Object { [FrameWindows]::IsWindowVisible($_) }))
+    @{ live = $live; picture = [ScreenPaper]::Get($x, $y) } | ConvertTo-Json -Compress
+    return
+}
+
 # A still picture on one screen only: Windows' own per-screen wallpaper, matched by position
 if ($Do -eq 'still') {
     Add-Type @'
@@ -95,6 +139,16 @@ public interface IDesktopWallpaper {
     ScreenRect GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string monitor);
 }
 public static class ScreenPaper {
+    public static string Get(int x, int y) {
+        var desk = (IDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")));
+        for (uint i = 0; i < desk.GetMonitorDevicePathCount(); i++) {
+            var id = desk.GetMonitorDevicePathAt(i);
+            ScreenRect r;
+            try { r = desk.GetMonitorRECT(id); } catch (COMException) { continue; }
+            if (Math.Abs(r.Left - x) <= 100 && Math.Abs(r.Top - y) <= 100) return desk.GetWallpaper(id);
+        }
+        return "";
+    }
     public static bool Set(int x, int y, string picture) {
         var desk = (IDesktopWallpaper)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")));
         for (uint i = 0; i < desk.GetMonitorDevicePathCount(); i++) {

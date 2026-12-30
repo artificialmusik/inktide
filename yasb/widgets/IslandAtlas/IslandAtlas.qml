@@ -144,7 +144,7 @@ Item {
     function setLevels(changes) {
         asked = Object.assign({}, asked, changes)
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", page.yasb + "theme.ps1", "-Target", target,
-            ...Object.keys(changes).flatMap(n => ["-" + n, String(changes[n])])]
+            ...Object.keys(changes).reduce((all, n) => all.concat("-" + n, String(changes[n])), [])]
         painter.start()
     }
 
@@ -152,6 +152,22 @@ Item {
     property real trackHue: 0.06
     readonly property real liveHue: theme.colors.accent.hsvHue
     onLiveHueChanged: if (liveHue >= 0) trackHue = liveHue
+
+    // A look for each workspace
+    Process {
+        id: realm
+        command: ["pwsh", "-NoProfile", "-WindowStyle", "Hidden", "-File", page.yasb + "looks.ps1", "-Do", "info"]
+        format: "json"
+        interval: 4000
+        active: page.shown
+    }
+    Process { id: realmSet; timeout: 30000; onFinished: realm.run() }
+    function looks(action) {
+        realmSet.command = ["pwsh", "-NoProfile", "-File", page.yasb + "looks.ps1", "-Do", action, "-Screen", target]
+        realmSet.run()
+    }
+    readonly property bool realmOn: realm.data?.on ?? false
+    readonly property var realmHere: realm.data?.[target === "side" ? "side" : "main"] ?? ({})
 
     // Two colors of your own
     property string tab: "themes"
@@ -294,9 +310,9 @@ Item {
     readonly property bool windowsFollows: windowsAsked ?? (windows.data?.on ?? false)
     function followWindows(on) {
         windowsAsked = on
-        windowsSet.command = ["conhost.exe", "--headless", "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
+        windowsSet.command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
             "-File", page.yasb + "windows_colors.ps1", "-Do", on ? "on" : "off"]
-        windowsSet.start()
+        windowsSet.run()
     }
     Process { id: eyedropper }
     Process { id: livePaper }
@@ -718,6 +734,31 @@ Item {
                 width: 272
                 text: page.windowsFollows ? "Windows follows: on" : "Windows follows: off"
                 onPressed: page.followWindows(!page.windowsFollows)
+            }
+            Pill {
+                width: 272
+                text: page.realmOn ? "Workspace looks: on" : "Workspace looks: off"
+                onPressed: page.looks(page.realmOn ? "off" : "on")
+            }
+            Row {
+                visible: page.realmOn
+                spacing: 8
+                Pill {
+                    width: 176
+                    text: page.target === "all" ? "Keep for these workspaces" : "Keep for workspace " + (page.realmHere.at ?? "")
+                    onPressed: page.looks("keep")
+                }
+                Pill {
+                    width: 88
+                    text: "Forget"
+                    onPressed: page.looks("forget")
+                }
+            }
+            Words {
+                visible: page.realmOn
+                font.pixelSize: 11
+                color: page.theme.colors.textSecondary
+                text: "Workspace " + (page.realmHere.at ?? "?") + (page.realmHere.saved ? " has its own look" : " shows the everyday look")
             }
 
             Column {

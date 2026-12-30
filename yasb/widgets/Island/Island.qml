@@ -10,7 +10,7 @@ import Yasb.Common
 import "../IslandFront"
 import "../IslandPlayer"
 import "../IslandMonitor"
-import "../IslandChroma"
+import "../IslandAtlas"
 import "../IslandCalendar"
 import "../IslandClock"
 import "../IslandWeather"
@@ -220,7 +220,7 @@ Item {
         readonly property bool wanted: panel.visible && root.tab === "ai"
         command: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{{HOME_FWD}}/.config/yasb/ai_usage.ps1"]
         format: "json"
-        interval: 60000
+        interval: 120000
         onWantedChanged: if (wanted) run()
     }
 
@@ -836,7 +836,7 @@ Item {
                     }
 
                     // Wallpapers and color schemes
-                    IslandChroma {
+                    IslandAtlas {
                         onCloseRequested: root.close()
                         onChanging: { panel.holding = true; hold.restart() }
                         anchors.fill: parent

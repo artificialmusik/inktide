@@ -186,7 +186,7 @@ Item {
         readonly property bool wanted: dash.shown
         command: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{{HOME_FWD}}/.config/yasb/ai_usage.ps1"]
         format: "json"
-        interval: 60000
+        interval: 120000
         onWantedChanged: if (wanted) run()
     }
 

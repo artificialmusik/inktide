@@ -12,6 +12,15 @@
 
 Optional: [Astur](https://github.com/Page011/Astur) (tiling and workspaces), [Frame](https://github.com/aliumutidiz/frame-rust) (live wallpapers), [Nexus](https://nexus-app.ai) (temperatures and fans, read only), Windhawk (Start menu styling).
 
+## Get the latest programs
+
+```powershell
+pwsh -File .\get-apps.ps1 -List   # what would be downloaded
+pwsh -File .\get-apps.ps1         # download into Downloads\yasb-desktop-apps
+```
+
+Each file comes from the project's own GitHub releases and is checked against the checksum GitHub publishes. Nothing is installed. Versions this setup was built with: [VERSIONS.md](VERSIONS.md).
+
 ## Steps
 
 1. Look first: `pwsh -File .\install.ps1 -Preview .\preview`

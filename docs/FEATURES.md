@@ -15,6 +15,10 @@ Click the date. Tabs: dashboard, media, calendar, clock, system, wallpapers; AI 
 - **Clock:** world clocks, alarms and timers.
 - **System:** processor, graphics, memory and disk readings, with shortcuts to Task Manager and Nexus.
 
+## A look per workspace
+
+Turn on **Workspace looks** in the wallpaper page. On the workspace you want to dress up, choose colors and a picture, then press **Keep**. Other workspaces keep your everyday look, and **Forget** puts a workspace back to it. Workspaces are remembered by their number on each screen.
+
 ## Wallpaper page
 | Control | Does |
 |---|---|

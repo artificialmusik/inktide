@@ -23,7 +23,7 @@ Item {
         id: usage
         command: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{{HOME_FWD}}/.config/yasb/ai_usage.ps1"]
         format: "json"
-        interval: 60000
+        interval: 120000
     }
 
     implicitWidth: 30

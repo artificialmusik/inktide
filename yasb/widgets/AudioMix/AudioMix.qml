@@ -39,7 +39,7 @@ Item {
         id: reader
         command: ["{{HOME_FWD}}/.config/yasb/yasb-query.exe", "audio"]
         format: "json"
-        interval: popup.visible ? 1500 : 5000
+        interval: popup.visible ? 1500 : 10000
         onFinished: {
             // The same answer twice leaves the rows alone, so nothing flickers
             const text = JSON.stringify(data ?? {})

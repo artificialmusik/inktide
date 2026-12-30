@@ -13,3 +13,11 @@ Look in `%USERPROFILE%\.config\yasb\yasb.log` first.
 | Bars overlap windows | Keep `reserve_space: true` for the bar. |
 | Two copies of a tray program | It was started with administrator rights; start it normally. |
 | Very high graphics load from live wallpapers | Choose a lower quality preset in Frame. |
+
+## A change to a widget does nothing, or the island will not open after `yasbc reload`
+
+Quit YASB and start it again. Imported widget files are cached until a full restart.
+
+## A "Security Warning" appears when Frame starts
+
+Windows asks this for programs run from a network share. Keep Frame in a folder on the PC itself.
