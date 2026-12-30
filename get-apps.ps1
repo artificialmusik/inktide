@@ -3,13 +3,13 @@
   Downloads the latest release of each program this setup uses, straight from its own GitHub.
   Nothing is run or installed. Each file is checked against the checksum GitHub publishes.
 .EXAMPLE
-  pwsh -File .\get-apps.ps1                      # into Downloads\yasb-desktop-apps
+  pwsh -File .\get-apps.ps1                      # into Downloads\inktide-apps
   pwsh -File .\get-apps.ps1 -List                # only show versions, files and sizes
 #>
-param([string]$To = "$env:USERPROFILE\Downloads\yasb-desktop-apps", [switch]$List)
+param([string]$To = "$env:USERPROFILE\Downloads\inktide-apps", [switch]$List)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$head = @{ 'User-Agent' = 'yasb-desktop'; Accept = 'application/vnd.github+json' }
+$head = @{ 'User-Agent' = 'inktide'; Accept = 'application/vnd.github+json' }
 
 $apps = @(
     @{ Name = 'YASB 3 (development build)'; Repo = 'amnweb/yasb'; Tag = 'tags/dev'; File = 'yasb-dev-x64\.msi$' }
@@ -30,7 +30,7 @@ $got = foreach ($app in $apps) {
         $sha = ''; $check = 'not downloaded'
         if (-not $List) {
             $path = Join-Path $To $asset.name
-            Invoke-WebRequest $asset.browser_download_url -OutFile $path -Headers @{ 'User-Agent' = 'yasb-desktop' }
+            Invoke-WebRequest $asset.browser_download_url -OutFile $path -Headers @{ 'User-Agent' = 'inktide' }
             $sha = (Get-FileHash $path -Algorithm SHA256).Hash.ToLower()
             $check = if (-not $asset.digest) { 'no published checksum' }
                      elseif ($asset.digest -eq "sha256:$sha") { 'matches' }

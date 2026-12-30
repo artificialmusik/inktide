@@ -1,4 +1,4 @@
-# yasb-desktop
+# inktide
 
 A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating bars, an island that opens into a dashboard, live and still wallpapers, and colors that follow the picture. The look is inspired by [Ambxst](https://github.com/Axenide/Ambxst) and Ax-Shell from the Linux world.
 
@@ -8,7 +8,7 @@ A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating
 
 [![A moving preview of the desktop: scrolling windows, the dashboard, and wallpapers splashing in](docs/showcase.gif)](docs/showcase.mp4)
 
-**[Download the full showcase with sound](https://github.com/artificialmusik/yasb-desktop/raw/main/docs/showcase.mp4)** (2 minutes 18 seconds, 20 MB). Private details are pixelated.
+**[Download the full showcase with sound](https://github.com/artificialmusik/inktide/raw/main/docs/showcase.mp4)** (2 minutes 18 seconds, 20 MB). Private details are pixelated.
 
 The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axenide/Ambxst), and the moving waves are a Steam Workshop live wallpaper. Neither is included in this repository. The music was generated for this video.
 

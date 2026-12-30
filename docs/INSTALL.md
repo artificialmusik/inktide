@@ -16,7 +16,7 @@ Optional: [Astur](https://github.com/Page011/Astur) (tiling and workspaces), [Fr
 
 ```powershell
 pwsh -File .\get-apps.ps1 -List   # what would be downloaded
-pwsh -File .\get-apps.ps1         # download into Downloads\yasb-desktop-apps
+pwsh -File .\get-apps.ps1         # download into Downloads\inktide-apps
 ```
 
 Each file comes from the project's own GitHub releases and is checked against the checksum GitHub publishes. Nothing is installed. Versions this setup was built with: [VERSIONS.md](VERSIONS.md).
