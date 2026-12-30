@@ -130,6 +130,66 @@ Item {
         painter.start()
     }
 
+    // While a slider is held the bar is recolored directly, so it follows the pointer.
+    // Letting go has theme.ps1 work out the exact colors and save them.
+    function copy(c) { return Qt.rgba(c.r, c.g, c.b, c.a) }
+    function between(a, b, t) { return Qt.rgba(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, 1) }
+    function strength(c, factor) {
+        const top = Math.max(c.r, c.g, c.b)
+        const part = v => Math.max(0, Math.min(1, top - (top - v) * factor))
+        return Qt.rgba(part(c.r), part(c.g), part(c.b), 1)
+    }
+    function accentIs(a) {
+        const c = page.theme.colors
+        c.accent = a
+        c.hover = Qt.alpha(a, 0.22)
+        c.pressed = Qt.alpha(a, 0.14)
+        c.selected = Qt.alpha(a, 0.26)
+        c.textOnAccent = 0.2126 * a.r + 0.7152 * a.g + 0.0722 * a.b > 0.3 ? "#0E0E10" : "#FFFFFF"
+    }
+    function previewHue(hue) {
+        const factor = level("Saturation") / 50
+        accentIs(strength(Qt.hsva(hue, 0.95, 1, 1), factor))
+        page.theme.colors.warning = strength(Qt.hsva((hue + 0.09) % 1, 0.85, 1, 1), factor)
+    }
+    function previewSolid(share) {
+        const fill = Qt.alpha(page.theme.colors.background, share)
+        page.theme.bar.background = fill
+        page.theme.popup.background = fill
+    }
+    // The colors as they were when a contrast or saturation slider was picked up
+    property var held: null
+    function hold(name) {
+        const c = page.theme.colors, kept = { level: level(name) }
+        for (const k of ["accent", "warning", "text", "textSecondary", "textTertiary", "card", "control", "controlHover", "border"])
+            kept[k] = copy(c[k])
+        held = kept
+    }
+    function previewLevel(name, at) {
+        if (!held)
+            return
+        const c = page.theme.colors
+        if (name === "Saturation") {
+            if (held.level === 0)
+                return
+            accentIs(strength(held.accent, at / held.level))
+            c.warning = strength(held.warning, at / held.level)
+            return
+        }
+        const step = (at - held.level) / 50
+        const ink = light ? Qt.rgba(0, 0, 0, 1) : Qt.rgba(1, 1, 1, 1)
+        const move = (k, more, less) => step >= 0 ? between(held[k], ink, step * more) : between(held[k], c.background, -step * less)
+        c.text = move("text", 1, 0.25)
+        c.textSecondary = move("textSecondary", 0.8, 0.3)
+        c.textTertiary = move("textTertiary", 0.7, 0.35)
+        for (const k of ["card", "control", "controlHover"])
+            c[k] = move(k, 0.16, 0.8)
+        const edge = move("border", 0.16, 0.8)
+        c.border = edge; c.cardBorder = edge; c.divider = edge; c.controlBorder = edge
+        page.theme.bar.border = edge
+        page.theme.popup.border = edge
+    }
+
     // Contrast and saturation, as last saved for the chosen screen
     Process {
         id: levels
@@ -261,7 +321,16 @@ Item {
         second = page.theme.colors.warning
         edit(0)
     }
+    // The picker zooms up into place each time it opens
+    transformOrigin: Item.Top
+    ParallelAnimation {
+        id: arrive
+        NumberAnimation { target: page; property: "scale"; from: 0.82; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+        NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: 220; easing.type: Easing.OutCubic }
+    }
+
     onShownChanged: if (shown) {
+        arrive.restart()
         walls.refresh()
         // The eyedropper and theme.ps1 write these from outside
         if (FileStore.exists(choiceFile))
@@ -448,6 +517,13 @@ Item {
                     border.color: page.theme.colors.accent
                     scale: hit.containsMouse ? 1.03 : 1
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    // A bounce on the picture that was just chosen
+                    transform: Scale { id: spring; property real by: 1; origin.x: (tile.width - 10) / 2; origin.y: (tile.height - 10) / 2; xScale: by; yScale: by }
+                    SequentialAnimation {
+                        id: bounce
+                        NumberAnimation { target: spring; property: "by"; to: 0.86; duration: 90; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: spring; property: "by"; to: 1; duration: 620; easing.type: Easing.OutElastic; easing.amplitude: 1.3; easing.period: 0.42 }
+                    }
                     Rectangle {
                         visible: tile.modelData.live === true
                         z: 1
@@ -472,7 +548,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: page.use(tile.modelData.path)
+                    onClicked: { bounce.restart(); page.use(tile.modelData.path) }
                 }
             }
         }
@@ -626,7 +702,7 @@ Item {
                     anchors.fill: parent
                     preventStealing: true
                     cursorShape: Qt.PointingHandCursor
-                    function set(m) { at = Math.max(0, Math.min(0.999, m.x / width)) }
+                    function set(m) { at = Math.max(0, Math.min(0.999, m.x / width)); page.previewHue(at) }
                     onPressed: m => set(m)
                     onPositionChanged: m => set(m)
                     onReleased: page.main(at)
@@ -672,7 +748,7 @@ Item {
                     anchors.fill: parent
                     preventStealing: true
                     cursorShape: Qt.PointingHandCursor
-                    function set(m) { at = 0.3 + 0.7 * Math.max(0, Math.min(1, m.x / width)) }
+                    function set(m) { at = 0.3 + 0.7 * Math.max(0, Math.min(1, m.x / width)); page.previewSolid(at) }
                     onPressed: m => set(m)
                     onPositionChanged: m => set(m)
                     onReleased: page.setSolid(at)
@@ -716,8 +792,8 @@ Item {
                             anchors.fill: parent
                             preventStealing: true
                             cursorShape: Qt.PointingHandCursor
-                            function set(m) { at = Math.round(100 * Math.max(0, Math.min(1, m.x / width))) }
-                            onPressed: m => set(m)
+                            function set(m) { at = Math.round(100 * Math.max(0, Math.min(1, m.x / width))); page.previewLevel(knob.modelData, at) }
+                            onPressed: m => { page.hold(knob.modelData); set(m) }
                             onPositionChanged: m => set(m)
                             onReleased: page.setLevels({ [knob.modelData]: at })
                         }
