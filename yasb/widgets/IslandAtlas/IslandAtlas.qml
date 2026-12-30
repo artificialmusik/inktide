@@ -55,25 +55,30 @@ Item {
     property var flying: []
     property var from: null      // where it was picked, in desktop coordinates
     function show_(path) {
+        burst(path, target === "all", () => settle(path))
+    }
+    // `after` runs once the splash covers the screen. `moving`: the splash shows a still of the
+    // live wallpaper, so it lingers while Frame comes back and then fades into it.
+    function burst(path, everywhere, after, moving, each) {
         for (const old of flying)
             old.destroy()
         flying = []
-        const screens = Array.from(Qt.application.screens).filter(s => target === "all" || spot === s.virtualX + "," + s.virtualY)
+        const screens = Array.from(Qt.application.screens).filter(s => everywhere || spot === s.virtualX + "," + s.virtualY)
         const at = from
         from = null
         for (const s of screens) {
             const here = at && at.x >= s.virtualX && at.x < s.virtualX + s.width && at.y >= s.virtualY && at.y < s.virtualY + s.height
             const one = splashes.createObject(null, {
-                path: String(path), area: Qt.rect(s.virtualX, s.virtualY, s.width, s.height),
+                path: String(each?.[s.virtualX + "," + s.virtualY] || path), melts: moving === true, area: Qt.rect(s.virtualX, s.virtualY, s.width, s.height),
                 origin: here ? Qt.point(at.x - s.virtualX, at.y - s.virtualY) : Qt.point(s.width / 2, s.height / 2)
             })
             one.finished.connect(() => { flying = flying.filter(w => w !== one); one.destroy() })
             if (flying.length === 0)
-                one.covered.connect(() => settle(path))
+                one.covered.connect(after)
             flying.push(one)
         }
         if (screens.length === 0)
-            settle(path)
+            after()
     }
     function settle(path) {
         if (target === "all") {
@@ -88,7 +93,8 @@ Item {
         chosen = path
         changing()
         if (path === liveStill) {
-            live("play")
+            // Frame plays on every screen, so this splash covers them all
+            burst(path, true, () => live("play"), true, still.data?.screens)
             if (auto)
                 paint("match", path)
             else if (link === "colors")

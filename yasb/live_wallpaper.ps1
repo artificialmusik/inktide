@@ -52,32 +52,33 @@ function Get-Wallpapers {   # the ones on the screen asked for
 }
 
 if ($Do -eq 'info') {
-    # A still of the live wallpaper, for the picker to show
-    $still = ''
+    # A still of each screen's live wallpaper: the picker shows the main screen's (or the one
+    # asked about), and each screen splashes its own
+    Add-Type -AssemblyName System.Windows.Forms
+    $all = @()
     if (Test-Path $settings) {
         # One entry for all screens, or one per screen (\\.\DISPLAY1 and so on)
         $all = @((Get-Content $settings -Raw | ConvertFrom-Json).monitors.PSObject.Properties)
-        $own = $null
-        if ($Screen -ne '') {
-            Add-Type -AssemblyName System.Windows.Forms
-            $x, $y = $Screen -split ',' | ForEach-Object { [int]$_ }
-            $name = [System.Windows.Forms.Screen]::AllScreens |
-                Where-Object { [math]::Abs($_.Bounds.X - $x) -lt 100 -and [math]::Abs($_.Bounds.Y - $y) -lt 100 } |
-                Select-Object -First 1 -ExpandProperty DeviceName
-            $own = $all | Where-Object Name -eq $name | Select-Object -First 1
-        }
+    }
+    function Get-Still($own) {
         if (-not $own) { $own = @($all | Where-Object Name -eq 'default') + $all | Select-Object -First 1 }
         $path = $own.Value.wallpaper_path
-        if ($path -and (Test-Path -LiteralPath $path)) {
-            $folder = if (Test-Path -LiteralPath $path -PathType Container) { $path } else { Split-Path $path }
-            $found = Get-ChildItem -LiteralPath $folder -File |
-                Where-Object { $_.BaseName -eq 'preview' -and $_.Extension -in '.jpg', '.jpeg', '.png', '.gif' } |
-                Select-Object -First 1
-            if (-not $found -and $path -match '\.(jpe?g|png|gif)$') { $found = Get-Item -LiteralPath $path }
-            if ($found) { $still = $found.FullName -replace '\\', '/' }
-        }
+        if (-not $path -or -not (Test-Path -LiteralPath $path)) { return '' }
+        $folder = if (Test-Path -LiteralPath $path -PathType Container) { $path } else { Split-Path $path }
+        $found = Get-ChildItem -LiteralPath $folder -File |
+            Where-Object { $_.BaseName -eq 'preview' -and $_.Extension -in '.jpg', '.jpeg', '.png', '.gif' } |
+            Select-Object -First 1
+        if (-not $found -and $path -match '\.(jpe?g|png|gif)$') { $found = Get-Item -LiteralPath $path }
+        if ($found) { $found.FullName -replace '\\', '/' } else { '' }
     }
-    @{ preview = $still; playing = [bool]($running -and (@(Get-Wallpapers) | Where-Object { [FrameWindows]::IsWindowVisible($_) })) } | ConvertTo-Json -Compress
+    $screens = @{}
+    foreach ($one in [System.Windows.Forms.Screen]::AllScreens) {
+        $screens["$($one.Bounds.X),$($one.Bounds.Y)"] = Get-Still ($all | Where-Object Name -eq $one.DeviceName | Select-Object -First 1)
+    }
+    $x, $y = $(if ($Screen) { $Screen } else { '0,0' }) -split ',' | ForEach-Object { [int]$_ }
+    $near = $screens.Keys | Where-Object { $p = $_ -split ','; [math]::Abs([int]$p[0] - $x) -lt 100 -and [math]::Abs([int]$p[1] - $y) -lt 100 } | Select-Object -First 1
+    $still = if ($near) { $screens[$near] } else { '' }
+    @{ preview = $still; screens = $screens; playing = [bool]($running -and (@(Get-Wallpapers) | Where-Object { [FrameWindows]::IsWindowVisible($_) })) } | ConvertTo-Json -Compress
     return
 }
 

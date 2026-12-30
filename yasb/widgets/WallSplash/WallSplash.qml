@@ -12,6 +12,7 @@ Window {
     property string path: ""
     property rect area
     property point origin: Qt.point(area.width / 2, area.height / 2)
+    property bool melts: false      // fade away at the end, into something that moves
     signal covered      // the screen is full: set the real wallpaper now
     signal finished
 
@@ -124,7 +125,8 @@ Window {
         NumberAnimation { target: stage; property: "scale"; to: 1.045; duration: 90; easing.type: Easing.OutQuad }
         NumberAnimation { target: stage; property: "scale"; to: 1; duration: 700; easing.type: Easing.OutElastic; easing.amplitude: 1.2; easing.period: 0.4 }
         // time for the wallpaper underneath to be in place
-        PauseAnimation { duration: 700 }
+        PauseAnimation { duration: splash.melts ? 1500 : 700 }
+        NumberAnimation { target: stage; property: "opacity"; to: splash.melts ? 0 : 1; duration: splash.melts ? 600 : 0 }
         ScriptAction { script: splash.finished() }
     }
 }
