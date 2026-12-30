@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import Yasb
 import "../WallBloom"
+import "../WallSplash"
 
 // The island's wallpaper page: the pictures in the wallpapers folder, and the
 // color scheme, which theme.ps1 takes from whichever one is showing.
@@ -50,7 +51,31 @@ Item {
         painter.start()
     }
 
+    // The new picture splashes over the desktop, from where it was picked, then is set for real
+    property var flying: []
+    property var from: null      // where it was picked, in desktop coordinates
     function show_(path) {
+        for (const old of flying)
+            old.destroy()
+        flying = []
+        const screens = Array.from(Qt.application.screens).filter(s => target === "all" || spot === s.virtualX + "," + s.virtualY)
+        const at = from
+        from = null
+        for (const s of screens) {
+            const here = at && at.x >= s.virtualX && at.x < s.virtualX + s.width && at.y >= s.virtualY && at.y < s.virtualY + s.height
+            const one = splashes.createObject(null, {
+                path: String(path), area: Qt.rect(s.virtualX, s.virtualY, s.width, s.height),
+                origin: here ? Qt.point(at.x - s.virtualX, at.y - s.virtualY) : Qt.point(s.width / 2, s.height / 2)
+            })
+            one.finished.connect(() => { flying = flying.filter(w => w !== one); one.destroy() })
+            if (flying.length === 0)
+                one.covered.connect(() => settle(path))
+            flying.push(one)
+        }
+        if (screens.length === 0)
+            settle(path)
+    }
+    function settle(path) {
         if (target === "all") {
             live("hide")
             walls.setWallpaper(path)
@@ -343,7 +368,9 @@ Item {
     WallpaperLibrary {
         id: walls
         folders: [page.folder]
-        transition: "circle"
+        // the splash is the transition
+        transition: ""
+        transitionDuration: 0
     }
     Process {
         id: still
@@ -395,7 +422,7 @@ Item {
     WallBloom {
         id: fan
         theme: page.theme
-        onPicked: path => page.use(path)
+        onPicked: path => { page.from = Qt.point(fan.x + fan.hubX, fan.y + fan.hubY); page.use(path) }
         onStudio: { page.live("open"); page.closeRequested() }
     }
     function fanOut() {
@@ -406,6 +433,7 @@ Item {
         closeRequested()
         fan.open(list, current, ...spot)
     }
+    Component { id: splashes; WallSplash {} }
     Process { id: explorer; command: ["explorer.exe", page.folder.replace(/\//g, "\\")] }
 
     component Words: Text {
@@ -548,7 +576,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { bounce.restart(); page.use(tile.modelData.path) }
+                    onClicked: m => { bounce.restart(); page.from = mapToGlobal(m.x, m.y); page.use(tile.modelData.path) }
                 }
             }
         }
