@@ -24,13 +24,27 @@ The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axen
 
 Full tour: [docs/FEATURES.md](docs/FEATURES.md).
 
-## Quick start
+## Use it
 
-```powershell
-pwsh -File .\install.ps1 -Preview .\preview
+**Let an AI set it up your way.** Give an assistant that can run commands on your PC (Claude Code, for example) this, with your own wishes on the last line:
+
+```text
+Set up https://github.com/artificialmusik/inktide on this PC.
+Read README.md and docs/INSTALL.md first. Run the installer in preview mode,
+tell me what it would change, and ask before installing or overwriting anything.
+What I want different: <my colors, one monitor, no live wallpapers... or "nothing, stock">
 ```
 
-That writes the files to `.\preview` so you can look first. To install for real, see [docs/INSTALL.md](docs/INSTALL.md).
+**Or take the stock setup.** With [what it needs](docs/INSTALL.md#you-need) in place (YASB 3 above all), run this in PowerShell 7:
+
+```powershell
+git clone https://github.com/artificialmusik/inktide
+cd inktide
+pwsh -File .\install.ps1 -Preview .\preview   # look first; your settings are not touched
+pwsh -File .\install.ps1                      # install, then restart YASB
+```
+
+Your current YASB settings are copied to a `before-kit` folder first. Add `-Astur` for the tiling settings. For a second monitor, extras and undo, see [docs/INSTALL.md](docs/INSTALL.md). The installer has so far been tried in preview mode only, so read the preview before installing.
 
 ## Documentation
 
