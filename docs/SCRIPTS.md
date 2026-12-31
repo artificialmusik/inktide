@@ -10,7 +10,7 @@
 | `ai_usage.ps1`, `codex_usage.ps1`, `claude_renew.ps1` | AI limits; see Privacy |
 | `clock_zones.ps1` | time zone offsets |
 | `dock_pin.ps1`, `flip_bars.ps1`, `reorder.ps1` | edit `config.yaml` for you |
-| `media_apps.ps1` | finds installed media apps and their icons |
+| `shortcuts.ps1` | reads and saves your icon sets, lists your apps and draws their logos |
 | `phone_bt.ps1` | battery of a Bluetooth phone |
 | `share_check.ps1` | whether a file server answers |
 | `sys_panel.ps1`, `sys_stats.ps1` | local system readings and panel |

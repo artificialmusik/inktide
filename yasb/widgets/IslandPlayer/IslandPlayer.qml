@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import Yasb
+import "../Shortcuts"
 
 // The island's media page: the player, a mixer for the headset, chat and
 // microphone, and the media apps installed on this PC.
@@ -16,7 +17,8 @@ Item {
 
     readonly property string yasb: "{{HOME_FWD}}/.config/yasb/"
     property var mix: ({ outputs: [], inputs: [] })
-    property var apps: []
+    property var store: null
+    signal editRequested
     property int held: 0
     readonly property var main: mix.outputs.find(d => d.main) ?? null
     readonly property var chat: mix.outputs.find(d => d.chat) ?? null
@@ -59,13 +61,6 @@ Item {
     Process { id: sender }
     Timer { id: after; interval: 300; onTriggered: reader.run() }
 
-    Process {
-        id: finder
-        command: ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", page.yasb + "media_apps.ps1"]
-        format: "json"
-        interval: 3600000
-        onFinished: page.apps = data?.length ? Array.from(data) : []
-    }
     Process { id: launcher }
 
     onShownChanged: if (shown) reader.run()
@@ -519,6 +514,22 @@ Item {
         height: parent.height
 
         Words { x: 16; y: 12; text: "Media apps"; font.pixelSize: 14; font.weight: 600 }
+        Glyph {
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            y: 12
+            text: "\ue70f"
+            font.pixelSize: 14
+            color: pencil.containsMouse ? page.theme.colors.accent : page.theme.colors.textTertiary
+            MouseArea {
+                id: pencil
+                anchors.fill: parent
+                anchors.margins: -8
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.editRequested()
+            }
+        }
 
         GridView {
             x: 10
@@ -529,7 +540,7 @@ Item {
             cellWidth: width / 3
             cellHeight: 88
             boundsBehavior: Flickable.StopAtBounds
-            model: page.apps
+            model: page.store ? page.store.items("media") : []
 
             delegate: Item {
                 id: tile
@@ -545,13 +556,18 @@ Item {
                     scale: hit.pressed ? 0.93 : 1
                     Behavior on scale { NumberAnimation { duration: 120 } }
 
-                    Image {
+                    ShortcutIcon {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 10
-                        width: 40
-                        height: 40
-                        source: tile.modelData.icon
-                        sourceSize: Qt.size(96, 96)
+                        size: 40
+                        theme: page.theme
+                        picture: tile.modelData.icon ?? ""
+                        symbol: tile.modelData.glyph ?? ""
+                        letters: tile.modelData.text ?? ""
+                        name: tile.modelData.name
+                        nerd: !!tile.modelData.nerd
+                        tone: tile.modelData.tone ?? ""
+                        matched: page.store?.matched ?? true
                     }
                     Words {
                         x: 4
@@ -568,7 +584,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        launcher.command = ["explorer.exe", "shell:AppsFolder\\" + tile.modelData.id]
+                        launcher.command = Array.from(tile.modelData.run)
                         launcher.start()
                     }
                 }

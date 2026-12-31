@@ -3,6 +3,7 @@ helper/target/
 *.msi
 *.zip
 personal.json
+shortcuts.json
 nexus-token.txt
 calendar-urls.txt
 *.before-kit-*

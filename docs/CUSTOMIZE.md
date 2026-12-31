@@ -5,6 +5,7 @@
 |---|---|
 | `config.yaml` | which bars exist, on which screens, and what is on them |
 | `layouts\islands.qml` | how a bar is drawn |
+| `shortcuts.json` | your icon sets, written by the editor. Delete it to get the defaults back |
 | `themes\blackgold.qml`, `themes\side.qml` | colors. Written by `theme.ps1`; do not edit by hand |
 | `widgets\<Name>\<Name>.qml` | one folder per bar item or page |
 

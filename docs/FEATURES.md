@@ -10,10 +10,18 @@
 ## Island
 Click the date. Tabs: dashboard, media, calendar, clock, system, wallpapers; AI usage, weather and notifications open from their own bar items.
 
-- **Media:** transport controls, a volume slider for just the app that is playing, installed media apps, headset and microphone.
+- **Media:** transport controls, a volume slider for just the app that is playing, your media apps, headset and microphone.
 - **Calendar:** events from your iCal links.
 - **Clock:** world clocks, alarms and timers.
-- **System:** processor, graphics, memory and disk readings, with shortcuts to Task Manager and Nexus.
+- **System:** processor, graphics, memory and disk readings, with shortcuts to Task Manager, Nexus and other tools.
+
+## Shortcut icons
+The media apps, system tools, bar shortcuts and logo menu can all be edited. Open the editor with the pencil on the Media or System page, by right-clicking a bar shortcut, or with **Edit shortcuts** in the logo menu.
+
+- Drag to reorder, **×** to remove, click a name to rename.
+- Add from your installed apps, or paste a website, folder or program and press Enter.
+- **Matching icons** draws app logos in your theme color; turn it off for their own colors.
+- **Back to defaults** (or **Back to automatic**, for media apps) resets one set.
 
 ## A look per workspace
 

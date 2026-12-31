@@ -46,7 +46,7 @@ To build it yourself from `helper/` instead, install Rust (`winget install Rustl
 - **AI usage:** sign in with `claude` in a terminal, or remove `AiUsage` from `config.yaml`.
 - **Temperatures and fans:** with Nexus, create a read-only token and save it as `%LOCALAPPDATA%\YASB\nexus-token.txt`.
 - **Live wallpapers:** unzip Frame to `%USERPROFILE%\Downloads\frame-rust`, or one of the other folders listed in `live_wallpaper.ps1`.
-- **Shortcuts:** edit `widgets\Apps\Apps.qml`.
+- **Shortcuts:** right-click a shortcut in the bar's app drawer (click **+** if there is none yet), or use the pencil on the Media or System page.
 
 ## Undo
 

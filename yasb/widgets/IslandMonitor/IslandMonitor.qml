@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Yasb
+import "../Shortcuts"
 
 // The island's system page: live gauges with their last minute, drives, the
 // busiest programs and shortcuts to the tools that manage them.
@@ -10,6 +11,8 @@ Item {
 
     required property var theme
     signal closeRequested
+    property var store: null
+    signal editRequested
 
     readonly property string yasb: "{{HOME_FWD}}/.config/yasb/"
     property var sensors: ({})
@@ -238,52 +241,77 @@ Item {
 
     // ---- Shortcuts ----
     Card {
+        id: tools
         x: busy.x
         anchors.top: busy.bottom
         anchors.topMargin: 12
         width: busy.width
         anchors.bottom: parent.bottom
 
-        Grid {
-            anchors.centerIn: parent
-            columns: 3
-            spacing: 6
-            Repeater {
-                model: [
-                    { name: "Nexus", glyph: "\ue9f5", run: ["explorer.exe", "shell:AppsFolder\\HelloNexus.Nexus"] },
-                    { name: "Task Manager", glyph: "\ue9d9", run: ["cmd.exe", "/c", "start", "", "taskmgr.exe"] },
-                    { name: "Resources", glyph: "\ue9d2", run: ["cmd.exe", "/c", "start", "", "resmon.exe"] },
-                    { name: "Devices", glyph: "\ue772", run: ["cmd.exe", "/c", "start", "", "devmgmt.msc"] },
-                    { name: "Disk Cleanup", glyph: "\ueda2", run: ["cmd.exe", "/c", "start", "", "cleanmgr.exe"] },
-                    { name: "Startup apps", glyph: "\ue7b5", run: ["explorer.exe", "ms-settings:startupapps"] },
-                    { name: "Installed apps", glyph: "\ue71d", run: ["explorer.exe", "ms-settings:appsfeatures"] },
-                    { name: "Settings", glyph: "\ue713", run: ["explorer.exe", "ms-settings:"] },
-                    { name: "Terminal", glyph: "\ue756", run: ["cmd.exe", "/c", "start", "", "wt.exe"] }
-                ]
-                Rectangle {
-                    id: shortcut
-                    required property var modelData
-                    width: 94
-                    height: 58
-                    radius: 12
-                    color: hit.containsMouse ? page.theme.colors.hover : page.theme.colors.control
-                    scale: hit.pressed ? 0.94 : 1
-                    Behavior on scale { NumberAnimation { duration: 120 } }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 9
-                        text: shortcut.modelData.glyph
-                        font.family: page.theme.popup.iconFont.family
-                        font.pixelSize: 18
-                        color: page.theme.colors.accent
-                    }
-                    Words { anchors.horizontalCenter: parent.horizontalCenter; y: 36; text: shortcut.modelData.name; font.pixelSize: 11; elide: Text.ElideNone }
-                    MouseArea {
-                        id: hit
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: page.open(shortcut.modelData.run)
+        Words { x: 16; y: 10; text: "Shortcuts"; font.pixelSize: 14; font.weight: 600 }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            y: 10
+            text: "\ue70f"
+            font.family: page.theme.popup.iconFont.family
+            font.pixelSize: 14
+            color: pencil.containsMouse ? page.theme.colors.accent : page.theme.colors.textTertiary
+            MouseArea {
+                id: pencil
+                anchors.fill: parent
+                anchors.margins: -8
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.editRequested()
+            }
+        }
+
+        Flickable {
+            y: 36
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: deck.width
+            height: parent.height - y - 8
+            contentHeight: deck.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
+            Grid {
+                id: deck
+                columns: 3
+                spacing: 6
+                Repeater {
+                    model: page.store ? page.store.items("system") : []
+                    Rectangle {
+                        id: shortcut
+                        required property var modelData
+                        width: 94
+                        height: 58
+                        radius: 12
+                        color: hit.containsMouse ? page.theme.colors.hover : page.theme.colors.control
+                        scale: hit.pressed ? 0.94 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        ShortcutIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 8
+                            size: 24
+                            theme: page.theme
+                            picture: shortcut.modelData.icon ?? ""
+                            symbol: shortcut.modelData.glyph ?? ""
+                            letters: shortcut.modelData.text ?? ""
+                            name: shortcut.modelData.name
+                            nerd: !!shortcut.modelData.nerd
+                            tone: shortcut.modelData.tone ?? ""
+                            matched: page.store?.matched ?? true
+                        }
+                        Words { x: 4; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; y: 36; text: shortcut.modelData.name; font.pixelSize: 11 }
+                        MouseArea {
+                            id: hit
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: page.open(Array.from(shortcut.modelData.run))
+                        }
                     }
                 }
             }

@@ -78,8 +78,6 @@ Item {
 
     readonly property bool near: arrow.hovered || (slotHover?.hovered ?? false)
     onNearChanged: {
-        if (arrow.hovered)
-            wanted = true
         if (near)
             leave.stop()
         else
@@ -99,6 +97,8 @@ Item {
     HoverHandler {
         id: arrow
         cursorShape: Qt.PointingHandCursor
+        // Opens however you reach the arrow, along the bar included
+        onHoveredChanged: if (hovered) { root.wanted = true; leave.stop() }
     }
 
     TapHandler {

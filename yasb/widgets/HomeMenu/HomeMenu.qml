@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Controls
+import QtQml.Models
 import Yasb
 import Yasb.Bar
+import "../Shortcuts"
 
 Item {
     id: root
@@ -18,6 +20,19 @@ Item {
         launcher.command = command
         launcher.start()
     }
+
+    function island() {
+        for (const slot of bar.slots)
+            for (const child of slot.content.children)
+                if (child.modelData?.name === "Island")
+                    return child.item
+        return null
+    }
+
+    function reloadShortcuts() { store.load() }
+
+    // What the menu lists; change it from "Edit shortcuts"
+    ShortcutStore { id: store }
 
     Process {
         id: launcher
@@ -60,37 +75,20 @@ Item {
 
         popupType: Popup.Window
 
-        MenuItem {
-            text: "About this PC"
-            onTriggered: root.open(["cmd", "/c", "start", "ms-settings:about"])
+        Instantiator {
+            model: store.items("menu")
+            delegate: MenuItem {
+                required property var modelData
+                text: modelData.name
+                onTriggered: root.open(Array.from(modelData.run))
+            }
+            onObjectAdded: (index, object) => menu.insertItem(index, object)
+            onObjectRemoved: (index, object) => menu.removeItem(object)
         }
+        MenuSeparator {}
         MenuItem {
-            text: "System settings"
-            onTriggered: root.open(["cmd", "/c", "start", "ms-settings:"])
-        }
-        MenuItem {
-            text: "Task Manager"
-            onTriggered: root.open(["taskmgr.exe"])
-        }
-        MenuItem {
-            text: "User home"
-            onTriggered: root.open(["explorer.exe", "{{HOME_ESC}}"])
-        }
-        MenuItem {
-            text: "Downloads"
-            onTriggered: root.open(["explorer.exe", "{{HOME_ESC}}\\Downloads"])
-        }
-        MenuItem {
-            text: "Documents"
-            onTriggered: root.open(["explorer.exe", "{{HOME_ESC}}\\Documents"])
-        }
-        MenuItem {
-            text: "Pictures"
-            onTriggered: root.open(["explorer.exe", "{{HOME_ESC}}\\Pictures"])
-        }
-        MenuItem {
-            text: "Lock"
-            onTriggered: root.open(["rundll32.exe", "user32.dll,LockWorkStation"])
+            text: "Edit shortcuts\u2026"
+            onTriggered: root.island()?.editIcons("menu", root)
         }
     }
 }

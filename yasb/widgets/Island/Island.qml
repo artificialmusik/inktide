@@ -17,6 +17,7 @@ import "../IslandWeather"
 import "../IslandQuota"
 import "../IslandInbox"
 import "../Ink"
+import "../Shortcuts"
 
 // A dynamic island: a pill on the bar that grows into Media, Today, Weather and Wallpaper tabs,
 // and drops a card for each new notification.
@@ -163,6 +164,29 @@ Item {
     // A bar icon opens its own page under itself, and closes it on a second click
     function openTab(key, from) {
         openPages(key === "notes" ? ["notes", "phone"] : [key], key, from ?? root)
+    }
+
+    // The icon editor: media apps, system tools, bar shortcuts and the logo menu
+    property string editGroup: "media"
+    function editIcons(which, from) {
+        editGroup = which
+        if (panel.visible && panel.target === 1) {
+            if (!group.includes("icons"))
+                group = Array.from(group).concat("icons")
+            tab = "icons"
+            return
+        }
+        openPages(allPages.filter(key => key === "media" || !owners[key] || !onBar(owners[key])).concat("icons"), "icons", from ?? root)
+    }
+
+    ShortcutStore {
+        id: shortcuts
+        // Widgets on this bar with icons of their own read the change too
+        onChanged: {
+            for (const slot of root.bar.slots)
+                for (const child of slot.content.children)
+                    child.item?.reloadShortcuts?.()
+        }
     }
 
     readonly property var phoneNotes: center.notifications.filter(n => /YourPhone|PhoneLink|CrossDevice/i.test(n.appId) || n.appName === "Phone Link")
@@ -549,11 +573,12 @@ Item {
 
         property int target: 0
         property real open: target
+        onTargetChanged: if (target === 1) shortcuts.load()
         readonly property real shoulder: 18
         // How wide the island is on the bar; the panel grows out of exactly that
         property real notch: 260
         // The dashboard is the big view; every other tab keeps the small one
-        readonly property bool big: ["dash", "media", "system", "walls", "today", "alarms", "ai", "weather", "notes", "phone"].includes(root.tab)
+        readonly property bool big: ["dash", "media", "system", "walls", "today", "alarms", "ai", "weather", "notes", "phone", "icons"].includes(root.tab)
         readonly property real fullWidth: big ? 1108 : 588
         readonly property real fullHeight: big ? 700 : 310
         // What is drawn glides between the two sizes
@@ -658,7 +683,8 @@ Item {
                             { key: "alarms", glyph: "\ue916", name: "Alarms" },
                             { key: "system", glyph: "\ue7f4", name: "System" },
                             { key: "ai", glyph: "\ue99a", name: "AI" },
-                            { key: "walls", glyph: "\ue8b9", name: "Wallpapers" }
+                            { key: "walls", glyph: "\ue8b9", name: "Wallpapers" },
+                            { key: "icons", glyph: "\ue70f", name: "Icons" }
                         ].filter(page => root.group.includes(page.key))
 
                         Rectangle {
@@ -769,6 +795,8 @@ Item {
                         theme: root.theme
                         player: player
                         icons: root.icons
+                        store: shortcuts
+                        onEditRequested: root.editIcons("media")
                     }
 
                     // The calendar: a month with its events, and the chosen day's list
@@ -831,7 +859,21 @@ Item {
                         active: panel.visible && root.tab === "system"
                         sourceComponent: IslandMonitor {
                             theme: root.theme
+                            store: shortcuts
+                            onEditRequested: root.editIcons("system")
                             onCloseRequested: root.close()
+                        }
+                    }
+
+                    // Add, remove and reorder the shortcut icons
+                    Loader {
+                        anchors.fill: parent
+                        active: panel.visible && root.tab === "icons"
+                        sourceComponent: ShortcutEditor {
+                            theme: root.theme
+                            store: shortcuts
+                            group: root.editGroup
+                            onPicked: which => root.editGroup = which
                         }
                     }
 
