@@ -363,11 +363,35 @@ Item {
                     id: flipper
                     command: ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", "{{HOME_FWD}}/.config/yasb/flip_bars.ps1"]
                 }
-                Switch_ {
-                    width: 278
-                    height: 28
-                    label: "Flip bars top / bottom"
-                    onPressed: flipper.start()
+                Process {
+                    id: second
+                    property bool shown: true
+                    function flip() {
+                        command = [...base, "-Toggle"]
+                        run()
+                    }
+                    readonly property var base: ["pwsh", "-NoProfile", "-File", "{{HOME_FWD}}/.config/yasb/second_bar.ps1"]
+                    command: base
+                    format: "json"
+                    onFinished: shown = data?.on ?? true
+                    Component.onCompleted: run()
+                }
+
+                Row {
+                    spacing: 6
+                    Switch_ {
+                        width: 136
+                        height: 28
+                        label: "Flip bars"
+                        onPressed: flipper.start()
+                    }
+                    Switch_ {
+                        width: 136
+                        height: 28
+                        label: "Second bar"
+                        on: second.shown
+                        onPressed: second.flip()
+                    }
                 }
 
                 Faint {
