@@ -8,7 +8,6 @@
 | YASB **3.x** (a development build) | the bar itself; 2.x cannot read this setup | [YASB releases](https://github.com/amnweb/yasb/releases) |
 | PowerShell 7 | colors and some checks run `pwsh` | `winget install Microsoft.PowerShell` |
 | JetBrainsMono Nerd Font | icons | `winget install DEVCOM.JetBrainsMonoNerdFont` |
-| Rust, and Python | to build the small helper program | `winget install Rustlang.Rustup`, `winget install Python.Python.3.13` |
 
 Optional: [Astur](https://github.com/Page011/Astur) (tiling and workspaces), [Frame](https://github.com/aliumutidiz/frame-rust) (live wallpapers), [Nexus](https://nexus-app.ai) (temperatures and fans, read only), Windhawk (Start menu styling).
 
@@ -31,6 +30,14 @@ Each file comes from the project's own GitHub releases and is checked against th
 3. Restart YASB.
 
 Settings already in place are copied to `...before-kit-<date>` folders first.
+
+## The helper program
+
+The bar uses a small program of its own, `yasb-panel.exe` (and a copy of it, `yasb-query.exe`). The installer downloads both from this repository's [releases](https://github.com/artificialmusik/inktide/releases) and checks them against the checksums GitHub publishes.
+
+> **Antivirus warning:** these programs are **not code-signed**, so your antivirus or Windows may flag, block or remove them. Do not switch your antivirus off for them. Build them yourself instead, as below, if it objects.
+
+To build it yourself from `helper/` instead, install Rust (`winget install Rustlang.Rustup`) and Python (`winget install Python.Python.3.13`), then run `pwsh -File .\install.ps1 -BuildHelper`.
 
 ## After installing
 

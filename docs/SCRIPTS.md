@@ -20,8 +20,9 @@
 | Script | Does |
 |---|---|
 | `looks.ps1` | Keeps and applies a look per workspace |
+| `second_bar.ps1` | Turns the second screen's bar on or off (the dashboard's **Second bar** button) |
 | `windows_colors.ps1` | Makes Windows follow the bar's colors; backs yours up first |
 | `get-apps.ps1` (top folder) | Downloads the latest releases and checks them |
 
 ## The helper (`helper/`, Rust)
-`yasb-panel.exe` draws a few instant drop-downs and answers the bar's frequent questions (processor, audio, layout, a phone over adb) as JSON. `yasb-query.exe` is the same program marked as a console program, so starting it does not flash the busy pointer. Both are built by `install.ps1`.
+`yasb-panel.exe` draws a few instant drop-downs and answers the bar's frequent questions (processor, audio, layout, a phone over adb) as JSON. `yasb-query.exe` is the same program marked as a console program, so starting it does not flash the busy pointer. `install.ps1` downloads both from the releases page; `-BuildHelper` builds them from this source instead.

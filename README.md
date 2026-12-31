@@ -46,6 +46,8 @@ pwsh -File .\install.ps1                      # install, then restart YASB
 
 Your current YASB settings are copied to a `before-kit` folder first. Add `-Astur` for the tiling settings. For a second monitor, extras and undo, see [docs/INSTALL.md](docs/INSTALL.md). The installer has so far been tried in preview mode only, so read the preview before installing.
 
+> **Antivirus warning:** the installer downloads a small ready-built helper program. It is **not code-signed**, so your antivirus or Windows may flag, block or remove it. If you would rather not run it, build it from the source in `helper/` with `-BuildHelper` (see [the helper program](docs/INSTALL.md#the-helper-program)).
+
 ## Documentation
 
 | Page | What is in it |
