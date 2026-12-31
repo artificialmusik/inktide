@@ -5,6 +5,7 @@ import QtQuick.Controls
 import Yasb
 import "../WallBloom"
 import "../WallSplash"
+import "../Prefs/screens.js" as Screens
 
 // The island's wallpaper page: the pictures in the wallpapers folder, and the
 // color scheme, which theme.ps1 takes from whichever one is showing.
@@ -34,12 +35,25 @@ Item {
     // What a pick changes: every screen, or just one, wallpaper and bar colors alike
     property string target: "all"
     property var spot: null        // that screen's "x,y"
+    // Which bar belongs to which monitor; its colors and workspace looks go by that name.
+    // A screen with no bar ("none") only has a wallpaper to change.
+    property var keys: ({})
+    property var names: ({})
+    Process {
+        id: who
+        command: ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", page.yasb + "prefs.ps1", "-Do", "screens"]
+        format: "json"
+        onFinished: if (data?.keys) { page.keys = data.keys; page.names = data.names ?? {} }
+    }
     readonly property var screens: [{ key: "all", name: "All screens", spot: null }].concat(
-        Array.from(Qt.application.screens).map(s => ({
-            key: s.virtualX === 0 && s.virtualY === 0 ? "main" : "side",
-            name: s.virtualX === 0 && s.virtualY === 0 ? "Main" : "Side",
-            spot: s.virtualX + "," + s.virtualY
-        })))
+        Array.from(Qt.application.screens).map(s => {
+            const primary = s.virtualX === 0 && s.virtualY === 0
+            return {
+                key: primary ? "main" : keys[s.name] || "none",
+                name: Screens.label(s, Array.from(Qt.application.screens), names),
+                spot: s.virtualX + "," + s.virtualY
+            }
+        }))
 
     function paint(to, picture) {
         scheme = to
@@ -48,7 +62,7 @@ Item {
             style = to
         const extra = picture ? ["-Wallpaper", picture] : []
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", page.yasb + "theme.ps1", "-Scheme", to, "-Target", target, ...extra]
-        painter.start()
+        if (target !== "none") painter.start()
     }
 
     // The new picture splashes over the desktop, from where it was picked, then is set for real
@@ -144,7 +158,7 @@ Item {
     readonly property bool light: theme.colors.background.hslLightness > 0.5
     function setMode(mode) {
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", page.yasb + "theme.ps1", "-Mode", mode, "-Target", target]
-        painter.start()
+        if (target !== "none") painter.start()
     }
 
     // The main color from a spectrum: the second is taken a step along from it
@@ -158,7 +172,7 @@ Item {
     function setSolid(share) {
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", page.yasb + "theme.ps1",
             "-Opacity", String(Math.round(share * 100)), "-Target", target]
-        painter.start()
+        if (target !== "none") painter.start()
     }
 
     // While a slider is held the bar is recolored directly, so it follows the pointer.
@@ -224,7 +238,7 @@ Item {
     // Contrast and saturation, as last saved for the chosen screen
     Process {
         id: levels
-        command: ["powershell.exe", "-NoProfile", "-Command", "Get-Content (Join-Path $env:LOCALAPPDATA 'YASB\\" + (page.target === "side" ? "theme-side.json" : "theme.json") + "') -Raw"]
+        command: ["powershell.exe", "-NoProfile", "-Command", "Get-Content (Join-Path $env:LOCALAPPDATA 'YASB\\" + (page.target.startsWith("side") ? "theme-" + page.target + ".json" : "theme.json") + "') -Raw"]
         format: "json"
         interval: 30000
         active: page.shown
@@ -236,7 +250,7 @@ Item {
         asked = Object.assign({}, asked, changes)
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", page.yasb + "theme.ps1", "-Target", target,
             ...Object.keys(changes).reduce((all, n) => all.concat("-" + n, String(changes[n])), [])]
-        painter.start()
+        if (target !== "none") painter.start()
     }
 
     // The hue the saturation track is drawn in; kept while the color is turned all the way to grey
@@ -255,10 +269,10 @@ Item {
     Process { id: realmSet; timeout: 30000; onFinished: realm.run() }
     function looks(action) {
         realmSet.command = ["pwsh", "-NoProfile", "-File", page.yasb + "looks.ps1", "-Do", action, "-Screen", target]
-        realmSet.run()
+        if (target !== "none") realmSet.run()
     }
     readonly property bool realmOn: realm.data?.on ?? false
-    readonly property var realmHere: realm.data?.[target === "side" ? "side" : "main"] ?? ({})
+    readonly property var realmHere: realm.data?.[target === "all" ? "main" : target] ?? ({})
 
     // Two colors of your own
     property string tab: "themes"
@@ -298,7 +312,7 @@ Item {
         scheme = "custom"
         FileStore.write(choiceFile, "custom")
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", page.yasb + "theme.ps1", "-Scheme", "custom", "-Target", target, "-Accent", hex(first), "-Second", hex(second)]
-        painter.start()
+        if (target !== "none") painter.start()
     }
 
     // Auto: both colors are taken from whatever picture is showing
@@ -362,10 +376,15 @@ Item {
 
     onShownChanged: if (shown) {
         arrive.restart()
+        who.run()
         walls.refresh()
-        // The eyedropper and theme.ps1 write these from outside
+        // The eyedropper, theme.ps1 and the Settings page write these from outside
         if (FileStore.exists(choiceFile))
             scheme = FileStore.read(choiceFile)
+        if (FileStore.exists(autoFile))
+            auto = FileStore.read(autoFile) === "1"
+        if (FileStore.exists(linkFile))
+            link = FileStore.read(linkFile)
         first = theme.colors.accent
         second = theme.colors.warning
         edit(editing)
@@ -600,15 +619,16 @@ Item {
             width: parent.width - 28
             spacing: 6
 
-            Row {
+            Flow {
+                width: 272
                 spacing: 4
                 Repeater {
                     model: page.screens
                     Rectangle {
                         id: where
                         required property var modelData
-                        readonly property bool on: page.target === modelData.key
-                        width: (272 - 4 * (page.screens.length - 1)) / page.screens.length
+                        readonly property bool on: modelData.key === "all" ? page.target === "all" : page.target !== "all" && page.spot === modelData.spot
+                        width: page.screens.length > 3 ? 134 : (272 - 4 * (page.screens.length - 1)) / page.screens.length
                         height: 28
                         radius: 14
                         color: on ? page.theme.colors.accent : page.theme.colors.control
@@ -620,6 +640,14 @@ Item {
                         }
                     }
                 }
+            }
+            Words {
+                visible: page.target === "none"
+                width: 272
+                wrapMode: Text.WordWrap
+                text: "This screen has no bar yet: only its wallpaper changes. Add one under Settings, Bars."
+                font.pixelSize: 11
+                color: page.theme.colors.textSecondary
             }
             Words { text: "Link"; font.pixelSize: 14; font.weight: 600 }
             Row {
@@ -840,15 +868,21 @@ Item {
                 text: "Reset contrast and saturation"
                 onPressed: page.setLevels({ Contrast: 50, Saturation: 50 })
             }
-            Pill {
+            // Side by side when a third screen has pushed the screen chips onto a second row
+            Flow {
+                readonly property bool crowded: page.screens.length > 3
                 width: 272
-                text: page.windowsFollows ? "Windows follows: on" : "Windows follows: off"
-                onPressed: page.followWindows(!page.windowsFollows)
-            }
-            Pill {
-                width: 272
-                text: page.realmOn ? "Workspace looks: on" : "Workspace looks: off"
-                onPressed: page.looks(page.realmOn ? "off" : "on")
+                spacing: 4
+                Pill {
+                    width: parent.crowded ? 134 : 272
+                    text: (parent.crowded ? "Windows: " : "Windows follows: ") + (page.windowsFollows ? "on" : "off")
+                    onPressed: page.followWindows(!page.windowsFollows)
+                }
+                Pill {
+                    width: parent.crowded ? 134 : 272
+                    text: (parent.crowded ? "Looks: " : "Workspace looks: ") + (page.realmOn ? "on" : "off")
+                    onPressed: page.looks(page.realmOn ? "off" : "on")
+                }
             }
             Row {
                 visible: page.realmOn

@@ -24,7 +24,7 @@ Each file comes from the project's own GitHub releases and is checked against th
 
 1. Look first: `pwsh -File .\install.ps1 -Preview .\preview`
 2. Install: `pwsh -File .\install.ps1`
-   - `-SecondScreen <name>` gives your second monitor its own bar. Use the monitor's name as YASB shows it.
+   - `-SecondScreen <name>` gives your second monitor its own bar. Use the monitor's name as YASB shows it. You can leave this out and press **+ Add a bar** under Settings, Screens afterwards, which needs no names.
    - `-ShareServer <address>` watches a file server.
    - `-Astur` copies the tiling settings too.
 3. Restart YASB.
@@ -41,6 +41,7 @@ To build it yourself from `helper/` instead, install Rust (`winget install Rustl
 
 ## After installing
 
+- **Screens:** open Settings (on the dashboard, or in the logo menu), then **Screens**, to name your monitors and add bars.
 - **Weather:** click it and choose your place (it starts at New York).
 - **Calendar:** open the date view, choose **Edit links**, paste each calendar's secret iCal address on its own line. These are secrets; the file stays on your PC.
 - **AI usage:** sign in with `claude` in a terminal, or remove `AiUsage` from `config.yaml`.

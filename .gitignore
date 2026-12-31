@@ -8,3 +8,5 @@ nexus-token.txt
 calendar-urls.txt
 *.before-kit-*
 preview/
+history/
+screen-names.json

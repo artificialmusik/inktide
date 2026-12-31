@@ -2,14 +2,14 @@
 #   theme.ps1 [-Scheme fire|match|vivid|soft|mono|gruvbox|kanagawa|catppuccin|crimson|olive|forest|ocean|violet|rose|slate|onyx|retro|cream|custom] [-Wallpaper <picture>]
 # Without -Scheme the last choice is kept. "fire" is the fixed red and orange.
 param([string]$Scheme, [string]$Wallpaper, [string]$Accent, [string]$Second, [ValidateSet('', 'dark', 'light')][string]$Mode = '',
-    [ValidateSet('all', 'main', 'side')][string]$Target = 'all',
+    [ValidatePattern('^(all|main|side(-[a-z0-9-]+)?)$')][string]$Target = 'all',   # a bar's name
     [int]$Opacity = -1,   # bars and drop-downs, 30 to 100 percent
     [int]$Contrast = -1,  # text and panels against the background, 0 to 100, 50 is as designed
     [int]$Saturation = -1)   # strength of the two colors, 0 (grey) to 100 (double), 50 is as designed
 # Scheme "custom" is two colors of your own, given as -Accent and -Second (#RRGGBB) and remembered
-# The main screen's bar uses themes\blackgold.qml, the side screen's themes\side.qml
+# The main screen's bar uses themes\blackgold.qml; every other screen's bar has themes\<bar name>.qml
 $main = "$env:LOCALAPPDATA\YASB\theme.json"
-$saved = if ($Target -eq 'side') { "$env:LOCALAPPDATA\YASB\theme-side.json" } else { $main }
+$saved = if ($Target -like 'side*') { "$env:LOCALAPPDATA\YASB\theme-$Target.json" } else { $main }
 $last = Get-Content $saved -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
 if (-not $last) { $last = Get-Content $main -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json }
 # Two colors of your own, kept while other schemes are in use
@@ -197,18 +197,19 @@ Theme {
 }
 "@
 New-Item -ItemType Directory -Force (Split-Path $main) | Out-Null
-$states = @{ all = 'theme.json', 'theme-side.json'; main = , 'theme.json'; side = , 'theme-side.json' }
-foreach ($name in $states[$Target]) {
+$targets = @(if ($Target -eq 'all') { 'main'; (Get-ChildItem "$PSScriptRoot\themes\side*.qml").BaseName } else { $Target })
+foreach ($key in $targets) {
+    $name = if ($key -eq 'main') { 'theme.json' } else { "theme-$key.json" }
     @{ scheme = $Scheme; own = $own; mode = $Mode; opacity = $Opacity; contrast = $Contrast; saturation = $Saturation } | ConvertTo-Json | Set-Content "$env:LOCALAPPDATA\YASB\$name"
 }
-$files = @{ all = 'blackgold', 'side'; main = , 'blackgold'; side = , 'side' }
-foreach ($name in $files[$Target]) {
+foreach ($key in $targets) {
+    $name = if ($key -eq 'main') { 'blackgold' } else { $key }
     $file = "$PSScriptRoot\themes\$name.qml"
     if ((Get-Content $file -Raw -ErrorAction SilentlyContinue) -ne "$theme`r`n") { Set-Content $file $theme }
 }
 # Windows wears the main bar's colors too, when that switch is on
 # Telling every open program takes a couple of seconds, so it runs on its own
-if ($Target -ne 'side' -and (Test-Path "$env:LOCALAPPDATA\YASB\windows-colors.before.json")) {
+if ($Target -in 'all', 'main' -and (Test-Path "$env:LOCALAPPDATA\YASB\windows-colors.before.json")) {
     Start-Process conhost.exe -ArgumentList "--headless pwsh -NoProfile -File `"$PSScriptRoot\windows_colors.ps1`" -Do sync"
 }
 ConvertTo-Json -Compress @{ scheme = $Scheme; mode = $Mode; opacity = $Opacity; contrast = $Contrast; saturation = $Saturation; accent = $accent; second = $second }

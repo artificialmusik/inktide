@@ -87,6 +87,10 @@ Item {
         }
         MenuSeparator {}
         MenuItem {
+            text: "Settings\u2026"
+            onTriggered: root.island()?.openSettings(root)
+        }
+        MenuItem {
             text: "Edit shortcuts\u2026"
             onTriggered: root.island()?.editIcons("menu", root)
         }

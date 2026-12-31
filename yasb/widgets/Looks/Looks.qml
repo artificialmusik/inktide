@@ -14,6 +14,8 @@ Item {
     readonly property bool primary: Screen.virtualX === 0 && Screen.virtualY === 0
     readonly property string here: list.workspaces.find(w => w.displayed)?.name ?? ""
     property string told: ""
+    readonly property string spot: Screen.virtualX + "," + Screen.virtualY
+    onSpotChanged: { told = ""; settle.restart() }
 
     GlazewmWorkspaceList {
         id: list
@@ -33,7 +35,7 @@ Item {
         busy = true
         told = here
         run.command = ["pwsh", "-NoProfile", "-File", yasb + "looks.ps1", "-Do", "switch",
-            "-Screen", primary ? "main" : "side", "-Spot", Screen.virtualX + "," + Screen.virtualY, "-Workspace", here]
+            "-Screen", primary ? "main" : looks.bar.name, "-Spot", spot, "-Workspace", here]
         run.run()
     }
     Process {

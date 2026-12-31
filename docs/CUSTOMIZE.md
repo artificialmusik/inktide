@@ -6,11 +6,13 @@
 | `config.yaml` | which bars exist, on which screens, and what is on them |
 | `layouts\islands.qml` | how a bar is drawn |
 | `shortcuts.json` | your icon sets, written by the editor. Delete it to get the defaults back |
-| `themes\blackgold.qml`, `themes\side.qml` | colors. Written by `theme.ps1`; do not edit by hand |
+| `themes\blackgold.qml`, `themes\side.qml`, `themes\side-<monitor>.qml` | colors. Written by `theme.ps1`; do not edit by hand |
+| `screen-names.json` | the names you gave your monitors |
+| `history\` | copies of `config.yaml` kept before the Settings page changes it |
 | `widgets\<Name>\<Name>.qml` | one folder per bar item or page |
 
 ## Bars and screens
-Each entry under `bars:` has `screens`, `edge` (`top` or `bottom`) and `widgets` in `left`, `center`, `right`. Remove a name to remove the item. `theme: side` gives a bar its own colors.
+Most of this can be done on the Settings page (Screens and Bars). By hand: each entry under `bars:` has `screens`, `edge` (`top` or `bottom`) and `widgets` in `left`, `center`, `right`. Remove a name to remove the item. `theme: side` gives a bar its own colors. Screens past the second use bars named `side-<monitor>`; `-Target` takes that name too.
 
 ## Colors from a terminal
 ```powershell

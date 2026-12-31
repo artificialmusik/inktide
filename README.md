@@ -2,7 +2,7 @@
 
 A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating bars, an island that opens into a dashboard, live and still wallpapers, and colors that follow the picture. The look is inspired by [Ambxst](https://github.com/Axenide/Ambxst) and Ax-Shell from the Linux world.
 
-> A personal setup, shared as is. It was built and tried on one desktop PC with two monitors. Expect to adjust sizes on other screens.
+> A personal setup, shared as is. It was built on one desktop PC with two monitors and tried briefly with a third. Expect to adjust sizes on other screens.
 
 ## Showcase
 
@@ -17,6 +17,8 @@ The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axen
 ## What you get
 
 - **Bars:** top bars for each monitor and an auto-hiding dock. One click swaps top and bottom.
+- **Settings page:** a search box that launches apps and jumps to settings, plus pages for the launcher, switches, screens, bars and backups.
+- **Any number of screens:** name each one, and give it its own bar, colors and wallpaper.
 - **Island:** dashboard, media, calendar, clock, system, AI usage, weather, notifications and wallpapers in one large drop-down.
 - **Wallpapers:** still pictures or live ones (through [Frame](https://github.com/aliumutidiz/frame-rust)), different on each monitor.
 - **Colors:** presets, colors matched to the picture, your own two tones, dark or light, opacity, contrast and saturation, and optionally Windows itself following along.

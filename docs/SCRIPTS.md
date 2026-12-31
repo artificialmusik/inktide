@@ -20,7 +20,8 @@
 | Script | Does |
 |---|---|
 | `looks.ps1` | Keeps and applies a look per workspace |
-| `second_bar.ps1` | Turns the second screen's bar on or off (the dashboard's **Second bar** button) |
+| `prefs.ps1` | Does the Settings page's work: reads and writes the launcher and bar settings, names screens, adds bars, backs up and restores |
+| `second_bar.ps1` | Turns the second screen's bar on or off (Settings, Switches) |
 | `windows_colors.ps1` | Makes Windows follow the bar's colors; backs yours up first |
 | `get-apps.ps1` (top folder) | Downloads the latest releases and checks them |
 

@@ -18,6 +18,7 @@ import "../IslandQuota"
 import "../IslandInbox"
 import "../Ink"
 import "../Shortcuts"
+import "../Prefs"
 
 // A dynamic island: a pill on the bar that grows into Media, Today, Weather and Wallpaper tabs,
 // and drops a card for each new notification.
@@ -114,7 +115,7 @@ Item {
 
     // Pages that have their own icon on the bar, and that icon's widget
     readonly property var owners: ({ media: "MediaPill", ai: "AiUsage", weather: "WeatherPill", notes: "Notices", phone: "Notices" })
-    readonly property var allPages: ["dash", "media", "today", "notes", "phone", "weather", "alarms", "system", "ai", "walls"]
+    readonly property var allPages: ["dash", "media", "today", "notes", "phone", "weather", "alarms", "system", "ai", "walls", "settings"]
 
     function onBar(name) {
         return bar.slots.some(slot => Array.from(slot.content.children).some(child => child.modelData?.name === name))
@@ -177,6 +178,42 @@ Item {
             return
         }
         openPages(allPages.filter(key => key === "media" || !owners[key] || !onBar(owners[key])).concat("icons"), "icons", from ?? root)
+    }
+
+    // Settings, opened on its own from the logo menu
+    property string settingsSection: "launcher"
+    property string settingsDetail: ""
+    // Saving a bar or launcher setting rebuilds the bar, this widget with it: leave a note
+    // so the new one reopens the page where it was
+    readonly property string reopenFile: FileStore.dataPath(root, "settings-reopen")
+    function keepSettings(detail) {
+        FileStore.write(reopenFile, JSON.stringify({ at: Date.now(), section: settingsSection, detail: detail,
+            screen: root.Screen.virtualX + "," + root.Screen.virtualY }))
+    }
+    Timer {
+        interval: 500
+        running: true
+        onTriggered: {
+            if (!FileStore.exists(root.reopenFile))
+                return
+            let note = null
+            try { note = JSON.parse(FileStore.read(root.reopenFile)) } catch (e) { return }
+            if (Date.now() - note.at > 9000 || note.screen !== root.Screen.virtualX + "," + root.Screen.virtualY)
+                return
+            FileStore.write(root.reopenFile, "{}")
+            root.settingsSection = note.section
+            root.settingsDetail = note.detail
+            root.openSettings(root)
+        }
+    }
+    function openSettings(from) {
+        if (panel.visible && panel.target === 1) {
+            if (!group.includes("settings"))
+                group = Array.from(group).concat("settings")
+            tab = "settings"
+            return
+        }
+        openPages(allPages.filter(key => key === "media" || !owners[key] || !onBar(owners[key])), "settings", from ?? root)
     }
 
     ShortcutStore {
@@ -578,7 +615,7 @@ Item {
         // How wide the island is on the bar; the panel grows out of exactly that
         property real notch: 260
         // The dashboard is the big view; every other tab keeps the small one
-        readonly property bool big: ["dash", "media", "system", "walls", "today", "alarms", "ai", "weather", "notes", "phone", "icons"].includes(root.tab)
+        readonly property bool big: ["dash", "media", "system", "walls", "today", "alarms", "ai", "weather", "notes", "phone", "icons", "settings"].includes(root.tab)
         readonly property real fullWidth: big ? 1108 : 588
         readonly property real fullHeight: big ? 700 : 310
         // What is drawn glides between the two sizes
@@ -684,7 +721,8 @@ Item {
                             { key: "system", glyph: "\ue7f4", name: "System" },
                             { key: "ai", glyph: "\ue99a", name: "AI" },
                             { key: "walls", glyph: "\ue8b9", name: "Wallpapers" },
-                            { key: "icons", glyph: "\ue70f", name: "Icons" }
+                            { key: "icons", glyph: "\ue70f", name: "Icons" },
+                            { key: "settings", glyph: "\ue713", name: "Settings" }
                         ].filter(page => root.group.includes(page.key))
 
                         Rectangle {
@@ -772,6 +810,7 @@ Item {
                         hideMoney: root.hideMoney
                         money: root.money
                         onPrivacyToggled: root.togglePrivacy()
+                        onSettingsRequested: root.openSettings(root)
                         onCloseRequested: root.close()
                     }
 
@@ -874,6 +913,25 @@ Item {
                             store: shortcuts
                             group: root.editGroup
                             onPicked: which => root.editGroup = which
+                        }
+                    }
+
+                    // Settings: the launcher, switches, bars and backups
+                    Loader {
+                        anchors.fill: parent
+                        active: panel.visible && root.tab === "settings"
+                        sourceComponent: PrefsPage {
+                            theme: root.theme
+                            store: shortcuts
+                            bar: root.bar
+                            alerts: center
+                            bluetooth: radio
+                            section: root.settingsSection
+                            detail: root.settingsDetail
+                            onKeep: detail => root.keepSettings(detail)
+                            onPicked: which => root.settingsSection = which
+                            onJump: tab => tab === "icons" ? root.editIcons(root.editGroup) : (root.tab = tab)
+                            onLaunched: root.close()
                         }
                     }
 

@@ -10,4 +10,8 @@ QuickLaunch {
     HoverHandler {
         id: hover
     }
+
+    // --- set on the Settings page ---
+    settings.hotkey: ""
+    // --- end of Settings page ---
 }

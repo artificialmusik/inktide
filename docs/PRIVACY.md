@@ -14,8 +14,11 @@ Calendar links (`calendar-urls.txt`) and the Nexus token (`nexus-token.txt`) liv
 
 The icon editor keeps your choices in `shortcuts.json` beside the config, including any addresses and folders you add. Do not share or commit it. It reads your installed apps on your PC and sends nothing.
 
+## Backups
+The Settings page's backup is a zip in `Documents\YASB backups`, which OneDrive syncs if it syncs your Documents. It holds your settings, including `shortcuts.json` and your screen names. Logs, programs, pictures and `.env` files are left out. Do not share it.
+
 ## Network
-Weather service, your calendar links, Anthropic (usage and status), the file server you name, and the links you click. Frame and YASB have their own behaviour.
+Weather service, your calendar links, Anthropic (usage and status), the file server you name, and the links you click. Launcher sources marked as online on the Settings page send what you type to their service. Frame and YASB have their own behaviour.
 
 ## What changes Windows
 - The taskbar is hidden if you ask for it.
