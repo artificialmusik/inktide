@@ -17,6 +17,8 @@ Item {
     readonly property var icons: ({ previous: "\uf8ac", play: "\uf5b0", pause: "\uf8ae", next: "\uf8ad",
         shuffle: "\ue8b1", repeat: "\ue8ee", repeatOne: "\ue8ed", music: "\ue8d6", close: "\ue711" })
 
+    property string announced: ""
+
     implicitWidth: player.available ? media.implicitWidth : 0
     implicitHeight: 30
     visible: player.available
@@ -38,7 +40,13 @@ Item {
 
     NowPlaying {
         id: player
-        onTitleChanged: if (title !== "") hold.restart()
+        // The player repeats itself every few seconds; only a new title is news
+        onTitleChanged: {
+            if (title === "" || title === root.announced)
+                return
+            root.announced = title
+            hold.restart()
+        }
     }
 
     Timer { id: hold; interval: 4000 }
