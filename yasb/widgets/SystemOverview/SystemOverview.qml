@@ -148,10 +148,27 @@ Item {
         NumberAnimation { id: scroll; target: trace; property: "slide"; from: 1; to: 0; duration: trace.step }
 
         Shape {
+            id: line
+
+            readonly property var points: trace.values.map((value, index) => Qt.point(
+                trace.width + trace.gap - (trace.values.length - 1 - index) * trace.gap,
+                2 + (trace.height - 4) * (1 - Math.max(0, Math.min(1, value / trace.ceiling)))))
+
             x: trace.slide * trace.gap - trace.gap
             width: trace.width + trace.gap
             height: trace.height
             preferredRendererType: Shape.CurveRenderer
+
+            // Ink pooled under the line
+            ShapePath {
+                fillColor: Qt.alpha(trace.tint, 0.18)
+                strokeWidth: -1
+
+                PathPolyline {
+                    path: line.points.length > 1 ? [Qt.point(line.points[0].x, trace.height), ...line.points,
+                        Qt.point(line.points[line.points.length - 1].x, trace.height)] : []
+                }
+            }
 
             ShapePath {
                 fillColor: "transparent"
@@ -159,11 +176,7 @@ Item {
                 strokeWidth: 1.5
                 joinStyle: ShapePath.RoundJoin
 
-                PathPolyline {
-                    path: trace.values.map((value, index) => Qt.point(
-                        trace.width + trace.gap - (trace.values.length - 1 - index) * trace.gap,
-                        2 + (trace.height - 4) * (1 - Math.max(0, Math.min(1, value / trace.ceiling)))))
-                }
+                PathPolyline { path: line.points }
             }
         }
     }
@@ -180,13 +193,42 @@ Item {
         property color tint: root.theme.colors.accent
         // Set on the cards that can list their programs
         property string key
+        // Cards rise in one after another
+        property int order
+        property real arrive: root.showing ? 1 : 0
+        readonly property bool chosen: key !== "" && root.picked === key
+        property real poured: root.showing && level >= 0 ? Math.min(100, level) : 0
+
+        Behavior on poured { NumberAnimation { duration: 1200; easing.type: Easing.OutCubic } }
+        Behavior on arrive {
+            SequentialAnimation {
+                PauseAnimation { duration: root.showing ? 140 + card.order * 55 : 0 }
+                NumberAnimation { duration: 320; easing.type: Easing.OutBack }
+            }
+        }
+        onChosenChanged: {
+            if (chosen)
+                popup.current = card
+            else if (popup.current === card)
+                popup.current = null
+        }
+        opacity: arrive
+        transform: Translate { y: (1 - card.arrive) * 16 }
+
+        // The wavy top of what has been poured in, closed around the card's round foot
+        function surface(phase) {
+            const wave = 2.5
+            const top = height - Math.max(radius + wave, height * poured / 100)
+            let path = ""
+            for (let i = 0; i <= 14; i++)
+                path += `${i ? "L" : "M"}${(width * i / 14).toFixed(1)},${Math.max(0, top + wave * Math.sin(phase + i * 0.65)).toFixed(1)}`
+            return `${path}L${width},${height - radius}Q${width},${height} ${width - radius},${height}L${radius},${height}Q0,${height} 0,${height - radius}Z`
+        }
 
         width: 172
         height: 108
         radius: 12
         color: key && over.containsMouse ? root.theme.colors.hover : root.theme.colors.card
-        border.width: key && root.picked === key ? 1.5 : 0
-        border.color: root.theme.colors.accent
 
         MouseArea {
             id: over
@@ -194,7 +236,31 @@ Item {
             enabled: card.key !== ""
             hoverEnabled: true
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onEntered: popup.under = card
             onClicked: root.picked = root.picked === card.key ? "" : card.key
+        }
+
+        Shape {
+            id: pool
+
+            property real phase: 0
+
+            anchors.fill: parent
+            visible: card.level >= 0
+            preferredRendererType: Shape.CurveRenderer
+            NumberAnimation on phase {
+                running: root.showing && card.level >= 0
+                from: 0
+                to: 2 * Math.PI
+                duration: 2800
+                loops: Animation.Infinite
+            }
+
+            ShapePath {
+                fillColor: Qt.alpha(card.tint, 0.22)
+                strokeWidth: -1
+                PathSvg { path: card.level >= 0 ? card.surface(pool.phase) : "" }
+            }
         }
 
         Words { x: 12; y: 9; text: card.title; color: root.theme.colors.textTertiary; font.pixelSize: 11 }
@@ -210,24 +276,6 @@ Item {
             values: card.history
             ceiling: card.ceiling
             tint: card.tint
-        }
-
-        Rectangle {
-            x: 12
-            y: 86
-            width: parent.width - 24
-            height: 5
-            radius: 3
-            visible: card.level >= 0
-            color: root.theme.colors.control
-
-            Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, card.level / 100))
-                height: parent.height
-                radius: 3
-                color: card.tint
-                Behavior on width { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
-            }
         }
     }
 
@@ -319,6 +367,8 @@ Item {
         id: popup
 
         property real reveal: 0
+        property Item under: null     // the card being pointed at
+        property Item current: null   // the card whose programs are listed
 
         objectName: "menu"
         title: "System"
@@ -333,6 +383,7 @@ Item {
             root.showing = visible
             if (!visible) {
                 reveal = 0
+                under = null
                 root.picked = ""
             }
         }
@@ -377,56 +428,80 @@ Item {
                     color: root.level >= 2 ? root.theme.colors.critical : root.theme.colors.warning
                 }
 
-                Grid {
-                    columns: 3
-                    spacing: 6
+                Item {
+                    width: cards.width
+                    height: cards.height
 
-                    Card {
-                        title: "CPU"
-                        key: "cpu"
-                        value: `${root.cpuLoad.toFixed(0)}%`
-                        detail: [root.degrees(root.nexus.temp) + "C", root.nexus.watts, root.nexus.mhz ? `${(root.nexus.mhz / 1000).toFixed(2)} GHz` : ""].filter(Boolean).join("  \u00B7  ")
-                        history: root.cpuHistory
-                        tint: root.heat(root.cpuLoad, root.nexus.temp >= 92 ? 2 : root.nexus.temp >= 85 ? 1 : 0)
+                    Grid {
+                        id: cards
+
+                        columns: 3
+                        spacing: 6
+
+                        HoverHandler { onHoveredChanged: if (!hovered) popup.under = null }
+
+                        Card {
+                            title: "CPU"
+                            order: 0
+                            key: "cpu"
+                            value: `${root.cpuLoad.toFixed(0)}%`
+                            detail: [root.degrees(root.nexus.temp) + "C", root.nexus.watts, root.nexus.mhz ? `${(root.nexus.mhz / 1000).toFixed(2)} GHz` : ""].filter(Boolean).join("  \u00B7  ")
+                            history: root.cpuHistory
+                            tint: root.heat(root.cpuLoad, root.nexus.temp >= 92 ? 2 : root.nexus.temp >= 85 ? 1 : 0)
+                        }
+                        Card {
+                            title: "GPU"
+                            order: 1
+                            key: "gpu"
+                            value: `${root.gpuLoad.toFixed(0)}%`
+                            detail: `${gpu.data.temp}\u00B0C  \u00B7  ${gpu.data.power_draw.toFixed(0)} W`
+                            history: root.gpuHistory
+                            tint: root.heat(root.gpuLoad, root.hotGpu)
+                        }
+                        Card {
+                            title: "Network"
+                            order: 2
+                            value: `\u2193 ${root.rate(net.data.downloadRate)}`
+                            detail: `\u2191 ${root.rate(net.data.uploadRate)}`
+                            history: root.netHistory
+                            ceiling: Math.max(1048576, ...root.netHistory)
+                            tint: root.theme.colors.warning
+                        }
+                        Card {
+                            title: "Memory"
+                            order: 3
+                            key: "memory"
+                            value: `${root.ramLoad.toFixed(0)}%`
+                            detail: `${root.gigabytes(memory.data.virtual.used)} of ${root.gigabytes(memory.data.virtual.total)}`
+                            level: root.ramLoad
+                            tint: root.heat(root.ramLoad, 0)
+                        }
+                        Card {
+                            title: "Video memory"
+                            order: 4
+                            key: "vram"
+                            value: gpu.data.mem_total ? `${(100 * gpu.data.mem_used / gpu.data.mem_total).toFixed(0)}%` : "--"
+                            detail: `${root.gigabytes(gpu.data.mem_used)} of ${root.gigabytes(gpu.data.mem_total)}`
+                            level: gpu.data.mem_total ? 100 * gpu.data.mem_used / gpu.data.mem_total : 0
+                            tint: root.heat(level, 0)
+                        }
+                        Card {
+                            title: "Liquid"
+                            order: 5
+                            value: typeof root.nexus.liquid === "number" ? `${root.nexus.liquid.toFixed(0)}\u00B0C` : "--"
+                            detail: root.nexus.board || ""
+                            level: typeof root.nexus.liquid === "number" ? (root.nexus.liquid - 20) * 100 / 35 : 0
+                            tint: root.heat(0, root.nexus.liquid >= 55 ? 2 : root.nexus.liquid >= 45 ? 1 : 0)
+                        }
                     }
-                    Card {
-                        title: "GPU"
-                        key: "gpu"
-                        value: `${root.gpuLoad.toFixed(0)}%`
-                        detail: `${gpu.data.temp}\u00B0C  \u00B7  ${gpu.data.power_draw.toFixed(0)} W`
-                        history: root.gpuHistory
-                        tint: root.heat(root.gpuLoad, root.hotGpu)
-                    }
-                    Card {
-                        title: "Network"
-                        value: `\u2193 ${root.rate(net.data.downloadRate)}`
-                        detail: `\u2191 ${root.rate(net.data.uploadRate)}`
-                        history: root.netHistory
-                        ceiling: Math.max(1048576, ...root.netHistory)
-                        tint: root.theme.colors.warning
-                    }
-                    Card {
-                        title: "Memory"
-                        key: "memory"
-                        value: `${root.ramLoad.toFixed(0)}%`
-                        detail: `${root.gigabytes(memory.data.virtual.used)} of ${root.gigabytes(memory.data.virtual.total)}`
-                        level: root.ramLoad
-                        tint: root.heat(root.ramLoad, 0)
-                    }
-                    Card {
-                        title: "Video memory"
-                        key: "vram"
-                        value: gpu.data.mem_total ? `${(100 * gpu.data.mem_used / gpu.data.mem_total).toFixed(0)}%` : "--"
-                        detail: `${root.gigabytes(gpu.data.mem_used)} of ${root.gigabytes(gpu.data.mem_total)}`
-                        level: gpu.data.mem_total ? 100 * gpu.data.mem_used / gpu.data.mem_total : 0
-                        tint: root.heat(level, 0)
-                    }
-                    Card {
-                        title: "Liquid"
-                        value: typeof root.nexus.liquid === "number" ? `${root.nexus.liquid.toFixed(0)}\u00B0C` : "--"
-                        detail: root.nexus.board || ""
-                        level: typeof root.nexus.liquid === "number" ? (root.nexus.liquid - 20) * 100 / 35 : 0
-                        tint: root.heat(0, root.nexus.liquid >= 55 ? 2 : root.nexus.liquid >= 45 ? 1 : 0)
+
+                    // One outline, flowing to the card you point at
+                    GridDrop {
+                        target: popup.under?.key ? popup.under : popup.current
+                        radius: 12
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: root.theme.colors.accent
                     }
                 }
 
@@ -537,7 +612,7 @@ Item {
                                 radius: 3
                                 color: root.theme.colors.control
                                 Rectangle {
-                                    width: parent.width * drive.modelData.percent / 100
+                                    width: parent.width * (root.showing ? drive.modelData.percent : 0) / 100
                                     height: parent.height
                                     radius: 3
                                     color: root.heat(drive.modelData.percent >= 95 ? 95 : drive.modelData.percent >= 88 ? 80 : 0, 0)

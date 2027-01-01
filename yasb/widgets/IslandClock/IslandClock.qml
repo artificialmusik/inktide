@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Shapes
 import Yasb
 
 // The island's clock page: the time here and elsewhere, a stopwatch, timers and alarms.
@@ -46,6 +47,64 @@ Item {
         interval: 3600000
         onFinished: page.zones = data?.length ? Array.from(data) : []
     }
+
+    // ---- Pomodoro ----
+    // Each stretch is an ordinary timer, so it counts down on the bar and rings with the island closed.
+    readonly property string pomoFile: FileStore.dataPath(page, "pomodoro")
+    property var pomo: ({ phase: "focus", done: 0, on: false, endsAt: 0, focus: 25, short: 5, long: 15 })
+    readonly property var pomoNames: ({ focus: "Focus", short: "Break", long: "Long break" })
+    readonly property var pomoTimer: alarms.timers.find(t => t.name === pomoNames[pomo.phase]) ?? null
+    readonly property real pomoTotal: pomo[pomo.phase] * 60
+    readonly property real pomoLeft: !pomoTimer ? pomoTotal
+        : pomoTimer.paused ? pomoTimer.paused : Math.max(0, (pomoTimer.endsAt - alarms.now) / 1000)
+
+    function pomoSet(changes) {
+        pomo = Object.assign({}, pomo, changes)
+        FileStore.write(pomoFile, JSON.stringify(pomo))
+    }
+    function pomoNext(finished) {
+        const done = pomo.done + (finished && pomo.phase === "focus" ? 1 : 0)
+        const phase = pomo.phase !== "focus" ? "focus" : finished && done % 4 === 0 ? "long" : "short"
+        pomoSet({ phase: phase, done: done, on: false })
+    }
+    // A stretch whose time is up moves on; one stopped early just waits to be started again
+    function pomoCheck() {
+        if (!pomo.on)
+            return
+        if (pomoTimer && !pomoTimer.paused && pomoTimer.endsAt > Date.now()) {
+            if (Math.abs(pomoTimer.endsAt - pomo.endsAt) > 1500)
+                pomoSet({ endsAt: pomoTimer.endsAt })
+            return
+        }
+        if (pomoTimer?.paused)
+            return
+        if (Date.now() >= pomo.endsAt - 1500)
+            pomoNext(true)
+        else
+            pomoSet({ on: false })
+    }
+    function pomoStart() {
+        if (pomoTimer) {
+            if (pomoTimer.paused)
+                alarms.resumeTimer(pomoTimer.id)
+            else
+                alarms.pauseTimer(pomoTimer.id)
+            return
+        }
+        pomoSet({ on: true, endsAt: Date.now() + pomoTotal * 1000 })
+        alarms.runTimer(pomoTotal, pomoNames[pomo.phase])
+    }
+    function pomoStop() {
+        if (pomoTimer)
+            alarms.cancelTimer(pomoTimer.id)
+    }
+
+    onShownChanged: if (shown) {
+        if (FileStore.exists(pomoFile))
+            try { pomo = Object.assign({}, pomo, JSON.parse(FileStore.read(pomoFile))) } catch (e) { }
+        pomoCheck()
+    }
+    Timer { interval: 1000; repeat: true; running: page.shown && page.pomo.on; onTriggered: page.pomoCheck() }
 
     component Words: Text {
         color: page.theme.colors.text
@@ -186,18 +245,109 @@ Item {
         }
     }
 
+    // ---- Pomodoro ----
+    Card {
+        id: pomodoro
+        x: face.width + 12
+        width: 336
+        height: 378
+
+        Words { x: 18; y: 14; text: "Pomodoro"; font.pixelSize: 15; font.weight: 700 }
+        Words { anchors.right: parent.right; anchors.rightMargin: 18; y: 16; text: page.pomo.done + " done"; font.pixelSize: 11; color: page.theme.colors.textTertiary; elide: Text.ElideNone }
+
+        Item {
+            id: ring
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 44
+            width: 170
+            height: 170
+
+            Shape {
+                anchors.fill: parent
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: 10
+                    strokeColor: page.theme.colors.control
+                    fillColor: "transparent"
+                    PathAngleArc { centerX: 85; centerY: 85; radiusX: 78; radiusY: 78; startAngle: -90; sweepAngle: 360 }
+                }
+                ShapePath {
+                    strokeWidth: 10
+                    strokeColor: page.pomo.phase === "focus" ? page.theme.colors.accent : page.theme.colors.warning
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc { centerX: 85; centerY: 85; radiusX: 78; radiusY: 78; startAngle: -90; sweepAngle: 360 * Math.max(0.002, Math.min(1, page.pomoLeft / page.pomoTotal)) }
+                }
+            }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; y: 55; text: page.span(page.pomoLeft); font.pixelSize: 36; font.weight: 700; elide: Text.ElideNone }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; y: 104; text: page.pomoNames[page.pomo.phase]; color: page.theme.colors.textSecondary; elide: Text.ElideNone }
+        }
+
+        // Four focus stretches earn the long break
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 224
+            spacing: 8
+            Repeater {
+                model: 4
+                Rectangle {
+                    required property int index
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: index < (page.pomo.phase === "long" ? 4 : page.pomo.done % 4) ? page.theme.colors.accent : page.theme.colors.control
+                }
+            }
+        }
+
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 244
+            spacing: 8
+            Pill { text: !page.pomoTimer ? "Start" : page.pomoTimer.paused ? "Resume" : "Pause"; lit: true; onPressed: page.pomoStart() }
+            Pill { text: "Skip"; onPressed: { page.pomoStop(); page.pomoNext(false) } }
+            Pill { text: "Reset"; onPressed: { page.pomoStop(); page.pomoSet({ phase: "focus", done: 0, on: false }) } }
+        }
+
+        // Minutes for each stretch
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 290
+            spacing: 22
+            Repeater {
+                model: [{ key: "focus", name: "Focus", most: 90 }, { key: "short", name: "Break", most: 30 }, { key: "long", name: "Long", most: 60 }]
+                Column {
+                    id: length
+                    required property var modelData
+                    spacing: 4
+                    Stepper {
+                        text: page.pomo[length.modelData.key]
+                        onStepped: by => {
+                            const change = {}
+                            change[length.modelData.key] = Math.max(1, Math.min(length.modelData.most, page.pomo[length.modelData.key] + by))
+                            page.pomoSet(change)
+                        }
+                    }
+                    Words { anchors.horizontalCenter: parent.horizontalCenter; text: length.modelData.name; font.pixelSize: 11; color: page.theme.colors.textTertiary; elide: Text.ElideNone }
+                }
+            }
+        }
+    }
+
     // ---- Stopwatch ----
     Card {
         id: stopwatch
         x: face.width + 12
+        anchors.top: pomodoro.bottom
+        anchors.topMargin: 12
+        anchors.bottom: parent.bottom
         width: 336
-        height: parent.height
 
         Words { x: 18; y: 14; text: "Stopwatch"; font.pixelSize: 15; font.weight: 700 }
-        Words { anchors.horizontalCenter: parent.horizontalCenter; y: 52; text: page.watch(page.elapsed); font.pixelSize: 52; font.weight: 700; elide: Text.ElideNone }
+        Words { anchors.horizontalCenter: parent.horizontalCenter; y: 40; text: page.watch(page.elapsed); font.pixelSize: 40; font.weight: 700; elide: Text.ElideNone }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 128
+            y: 100
             spacing: 8
             Pill {
                 text: page.startedAt ? "Pause" : "Start"
@@ -217,9 +367,9 @@ Item {
         }
         ListView {
             x: 18
-            y: 176
+            y: 138
             width: parent.width - 36
-            height: parent.height - 190
+            height: parent.height - 146
             clip: true
             model: page.laps
             boundsBehavior: Flickable.StopAtBounds

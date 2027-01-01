@@ -10,7 +10,12 @@ Item {
     readonly property var theme: prefs.theme
     property var state: null
     property string wrong: ""
-    readonly property var sources: state?.sources ?? []
+    property var edits: ({})          // setting -> new value, until Save
+    readonly property bool dirty: Object.keys(edits).length > 0
+    // The settings as the page shows them: what is saved, with your changes on top
+    readonly property var now: state === null ? null : Object.assign({}, state, edits, {
+        sources: state.sources.map(s => (s.key + ".enabled") in edits ? Object.assign({}, s, { on: edits[s.key + ".enabled"] }) : s) })
+    readonly property var sources: now?.sources ?? []
     readonly property var keys: [["", "Off"], ["alt+space", "Alt + Space"], ["ctrl+space", "Ctrl + Space"], ["win+alt+space", "Win + Alt + Space"]]
 
     function take(data) {
@@ -18,16 +23,36 @@ Item {
         if (data?.sources)
             state = data
     }
-    // Shown at once, then confirmed by what was actually written
-    function change(changes, shown) {
-        state = Object.assign({}, state, shown)
-        prefs.keep("")
-        prefs.call(prefs.script("launcher-save", changes), take)
+    function was(name) {
+        return name.endsWith(".enabled") ? state.sources.find(s => s.key + ".enabled" === name)?.on : state[name]
+    }
+    function change(changes) {
+        const all = Object.assign({}, edits, changes)
+        for (const name of Object.keys(all))
+            if (all[name] === was(name))
+                delete all[name]
+        edits = all
     }
     function setSource(key, on) {
         const changes = {}
         changes[key + ".enabled"] = on
-        change(changes, { sources: sources.map(s => s.key === key ? Object.assign({}, s, { on: on }) : s) })
+        change(changes)
+    }
+    function typed() {
+        return keys.some(k => k[0] === state?.hotkey) ? "" : (state?.hotkey ?? "")
+    }
+    function save() {
+        prefs.keep("")
+        prefs.call(prefs.script("launcher-save", edits), data => {
+            take(data)
+            if (data?.sources)
+                edits = ({})
+        })
+    }
+    function discard() {
+        edits = ({})
+        wrong = ""
+        own.text = typed()
     }
 
     Component.onCompleted: prefs.call(prefs.script("launcher"), take)
@@ -55,7 +80,7 @@ Item {
     PrefsChip {
         theme: view.theme
         anchors.right: parent.right
-        visible: view.prefs.widget("QuickLaunch") !== null
+        visible: !view.dirty && view.prefs.widget("QuickLaunch") !== null
         label: "Try it"
         onPressed: view.prefs.widget("QuickLaunch")?.toggle()
     }
@@ -75,8 +100,11 @@ Item {
                     required property var modelData
                     theme: view.theme
                     label: modelData[1]
-                    on: view.state?.hotkey === modelData[0]
-                    onPressed: view.change({ hotkey: modelData[0] }, { hotkey: modelData[0] })
+                    on: view.now?.hotkey === modelData[0]
+                    onPressed: {
+                        own.text = ""
+                        view.change({ hotkey: modelData[0] })
+                    }
                 }
             }
             Rectangle {
@@ -91,11 +119,11 @@ Item {
                     anchors.rightMargin: 14
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
-                    text: view.keys.some(k => k[0] === view.state?.hotkey) ? "" : (view.state?.hotkey ?? "")
+                    text: view.typed()
                     color: view.theme.colors.text
                     font.family: view.theme.popup.font.family
                     font.pixelSize: 13
-                    onAccepted: view.change({ hotkey: text }, { hotkey: text.toLowerCase().replace(/ /g, "") })
+                    onTextEdited: view.change({ hotkey: text.toLowerCase().replace(/ /g, "") })
                 }
                 PrefsText {
                     theme: view.theme
@@ -117,8 +145,8 @@ Item {
                     required property var modelData
                     theme: view.theme
                     label: modelData[1]
-                    on: view.state?.hotkeyScreen === modelData[0]
-                    onPressed: view.change({ hotkeyScreen: modelData[0] }, { hotkeyScreen: modelData[0] })
+                    on: view.now?.hotkeyScreen === modelData[0]
+                    onPressed: view.change({ hotkeyScreen: modelData[0] })
                 }
             }
             PrefsText {
@@ -140,11 +168,11 @@ Item {
                     required property var modelData
                     theme: view.theme
                     label: modelData[1]
-                    on: view.state?.[modelData[0]] ?? false
+                    on: view.now?.[modelData[0]] ?? false
                     onPressed: {
                         const changes = {}
                         changes[modelData[0]] = !on
-                        view.change(changes, changes)
+                        view.change(changes)
                     }
                 }
             }
@@ -159,8 +187,8 @@ Item {
                     required property var modelData
                     theme: view.theme
                     label: modelData[1]
-                    on: view.state?.backend === modelData[0]
-                    onPressed: view.change({ backend: modelData[0] }, { backend: modelData[0] })
+                    on: view.now?.backend === modelData[0]
+                    onPressed: view.change({ backend: modelData[0] })
                 }
             }
         }

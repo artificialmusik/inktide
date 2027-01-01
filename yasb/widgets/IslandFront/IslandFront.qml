@@ -193,14 +193,14 @@ Item {
 
     // ---- Left: time, weather, AI ----
     Column {
-        width: 300
+        width: 320
         height: parent.height
-        spacing: 10
+        spacing: 16
 
         Tile {
             order: 0
             width: parent.width
-            height: 120
+            height: 130
 
             Column {
                 anchors.centerIn: parent
@@ -223,11 +223,11 @@ Item {
         Tile {
             order: 1
             width: parent.width
-            height: 214
+            height: 230
 
             Row {
-                x: 16
-                y: 14
+                x: 20
+                y: 18
                 spacing: 12
                 Words { text: dash.glyphFor(dash.weather.condition); font.pixelSize: 34 }
                 Words { text: dash.weather.values.temp; font.pixelSize: 30; font.weight: 600; elide: Text.ElideNone }
@@ -238,9 +238,9 @@ Item {
                 }
             }
             Column {
-                x: 16
-                y: 76
-                width: parent.width - 32
+                x: 20
+                y: 84
+                width: parent.width - 40
                 Repeater {
                     model: dash.weather.days.slice(0, 5)
                     Item {
@@ -248,7 +248,7 @@ Item {
                         required property var modelData
                         required property int index
                         width: parent.width
-                        height: 26
+                        height: 27
                         Words { anchors.verticalCenter: parent.verticalCenter; text: forecast.index === 0 ? "Today" : Qt.locale().dayName(forecast.modelData.weekday, Locale.ShortFormat); font.pixelSize: 12; color: dash.theme.colors.textSecondary }
                         Words { x: 110; anchors.verticalCenter: parent.verticalCenter; text: dash.glyphFor(forecast.modelData.condition); font.pixelSize: 14 }
                         Words { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: `${forecast.modelData.highText} / ${forecast.modelData.lowText}`; font.pixelSize: 12; elide: Text.ElideNone }
@@ -260,12 +260,12 @@ Item {
         Tile {
             order: 2
             width: parent.width
-            height: 128
+            height: 148
 
             Column {
                 anchors.fill: parent
-                anchors.margins: 14
-                spacing: 10
+                anchors.margins: 18
+                spacing: 14
 
                 Words { text: "AI usage, 5 hour window"; font.weight: 600 }
 
@@ -308,21 +308,21 @@ Item {
     // ---- Left, below: quick switches and the newest alerts ----
     Tile {
         order: 4
-        y: 482
-        width: 300
+        y: 556
+        width: 320
         height: dash.height - y
 
         // Read only while the dashboard is open
         Loader {
             anchors.fill: parent
-            anchors.margins: 10
+            anchors.margins: 14
             active: dash.shown
             sourceComponent: Column {
-                spacing: 6
+                spacing: 16
 
                 WifiNetworks { id: wifi; watching: true }
                 Row {
-                    spacing: 6
+                    spacing: 10
                     Switch_ {
                         label: "Wi-Fi"
                         on: wifi.available && wifi.enabled
@@ -357,8 +357,8 @@ Item {
                         id: alert
                         required property var modelData
                         width: parent.width
-                        height: 40
-                        radius: 10
+                        height: 48
+                        radius: 12
                         color: dash.theme.colors.control
                         Column {
                             x: 10
@@ -383,22 +383,22 @@ Item {
 
     // ---- Middle: the month and what is coming ----
     Column {
-        x: 310
-        width: 360
+        x: 336
+        width: 380
         height: parent.height
-        spacing: 10
+        spacing: 16
 
         Tile {
             order: 1
             width: parent.width
-            height: 258
+            height: 292
 
-            Words { x: 16; y: 12; text: Qt.formatDateTime(dash.today, "MMMM yyyy"); font.weight: 600 }
+            Words { x: 20; y: 18; text: Qt.formatDateTime(dash.today, "MMMM yyyy"); font.weight: 600 }
             DayOfWeekRow {
                 id: weekdays
-                x: 10
-                y: 40
-                width: parent.width - 20
+                x: 14
+                y: 52
+                width: parent.width - 28
                 delegate: Faint {
                     required property string shortName
                     text: shortName.slice(0, 2)
@@ -406,11 +406,12 @@ Item {
                 }
             }
             MonthGrid {
-                x: 10
+                x: 14
                 anchors.top: weekdays.bottom
+                anchors.topMargin: 4
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 10
-                width: parent.width - 20
+                anchors.bottomMargin: 14
+                width: parent.width - 28
                 month: dash.today.getMonth()
                 year: dash.today.getFullYear()
 
@@ -441,15 +442,15 @@ Item {
             id: coming
             order: 3
             width: parent.width
-            height: parent.height - 268
+            height: parent.height - 308
 
             readonly property var events: (agenda.data?.events ?? []).filter(e => e.end > dash.now)
 
-            Words { x: 16; y: 12; text: "Coming up"; font.weight: 600 }
+            Words { x: 20; y: 18; text: "Coming up"; font.weight: 600 }
             Faint {
                 anchors.right: parent.right
-                anchors.rightMargin: 16
-                y: 14
+                anchors.rightMargin: 20
+                y: 20
                 text: dash.hideMoney ? "Show amounts" : "Hide amounts"
                 color: dash.hideMoney ? dash.theme.colors.accent : dash.theme.colors.textTertiary
                 MouseArea {
@@ -465,12 +466,12 @@ Item {
                 text: !agenda.data ? "Reading your calendar\u2026" : agenda.data.state === "none" ? "No calendar linked yet" : "Nothing in the next two weeks"
             }
             ListView {
-                x: 10
-                y: 38
-                width: parent.width - 20
-                height: parent.height - 48
+                x: 14
+                y: 52
+                width: parent.width - 28
+                height: parent.height - 66
                 clip: true
-                spacing: 6
+                spacing: 10
                 model: coming.events
                 boundsBehavior: Flickable.StopAtBounds
 
@@ -478,7 +479,7 @@ Item {
                     id: event
                     required property var modelData
                     width: ListView.view.width
-                    height: 44
+                    height: 50
                     radius: 12
                     color: dash.theme.colors.control
 
@@ -500,15 +501,15 @@ Item {
 
     // ---- Right: media and this PC ----
     Column {
-        x: 680
-        width: parent.width - 680
+        x: 732
+        width: parent.width - 732
         height: parent.height
-        spacing: 10
+        spacing: 16
 
         Tile {
             order: 2
             width: parent.width
-            height: 300
+            height: 336
 
             AudioLevels {
                 id: levels
@@ -520,7 +521,7 @@ Item {
             Item {
                 id: art
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 18
+                y: 24
                 width: 140
                 height: 140
 
@@ -556,7 +557,7 @@ Item {
             // Sound bars that move with what is playing
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 166
+                y: 184
                 height: 22
                 spacing: 3
                 Repeater {
@@ -574,7 +575,7 @@ Item {
 
             Words {
                 x: 16
-                y: 194
+                y: 218
                 width: parent.width - 32
                 horizontalAlignment: Text.AlignHCenter
                 text: dash.player.available ? dash.player.title || "Unknown title" : "Nothing playing"
@@ -583,15 +584,15 @@ Item {
             }
             Faint {
                 x: 16
-                y: 216
+                y: 242
                 width: parent.width - 32
                 horizontalAlignment: Text.AlignHCenter
                 text: dash.player.artist
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 244
-                spacing: 10
+                y: 274
+                spacing: 14
                 Button { anchors.verticalCenter: parent.verticalCenter; glyph: "\uf8ac"; enabled: dash.player.canPrevious; onPressed: dash.player.previous() }
                 Button { primary: true; glyph: dash.player.playing ? "\uf8ae" : "\uf5b0"; enabled: dash.player.canPlayPause; onPressed: dash.player.playPause() }
                 Button { anchors.verticalCenter: parent.verticalCenter; glyph: "\uf8ad"; enabled: dash.player.canNext; onPressed: dash.player.next() }
@@ -601,7 +602,7 @@ Item {
         Tile {
             order: 4
             width: parent.width
-            height: parent.height - 310
+            height: parent.height - 352
 
             // The readers only run while the dashboard is open
             Loader {
@@ -627,8 +628,8 @@ Item {
                     Grid {
                         anchors.centerIn: parent
                         columns: 2
-                        columnSpacing: 28
-                        rowSpacing: 8
+                        columnSpacing: 40
+                        rowSpacing: 22
 
                         Dial {
                             title: "CPU"

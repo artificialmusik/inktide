@@ -15,7 +15,10 @@ Item {
     property string note: ""
     property string adding: ""        // which row is being added to
     readonly property var sides: [["left", "Left"], ["center", "Middle"], ["right", "Right"]]
-    readonly property var bars: state?.bars ?? []
+    readonly property var saved: state?.bars ?? []      // as config.yaml has them
+    property var edits: ({})                            // bar name -> what you changed, until Save
+    readonly property bool dirty: Object.keys(edits).length > 0
+    readonly property var bars: saved.map(b => Object.assign({}, b, edits[b.name]))
     readonly property var bar: bars.find(b => b.name === chosen) ?? bars[0] ?? null
     // Screens plugged in now, and those of them that have no bar yet
     readonly property var plugged: Array.from(Qt.application.screens)
@@ -43,15 +46,36 @@ Item {
         if (data?.bars) {
             state = data
             note = data.note
+            edits = differing(edits, data.bars)
         }
     }
-    // Shown at once, then confirmed by what config.yaml ends up holding
+    // Only what still differs from config.yaml counts as a change
+    function differing(all, saved) {
+        const left = {}
+        for (const bar of saved) {
+            const part = {}
+            for (const [field, value] of Object.entries(all[bar.name] ?? {}))
+                if (JSON.stringify(value) !== JSON.stringify(bar[field]))
+                    part[field] = value
+            if (Object.keys(part).length)
+                left[bar.name] = part
+        }
+        return left
+    }
     function change(part) {
-        const next = Object.assign({}, bar, part)
-        state = Object.assign({}, state, { bars: bars.map(b => b.name === next.name ? next : b) })
+        const all = Object.assign({}, edits)
+        all[bar.name] = Object.assign({}, all[bar.name], part)
+        edits = differing(all, saved)
         adding = ""
+        note = ""
+    }
+    function save() {
         prefs.keep(chosen)
-        prefs.call(prefs.script("bars-save", next), take)
+        prefs.call(prefs.script("bars-save", bars.filter(b => edits[b.name])), take)
+    }
+    function discard() {
+        edits = ({})
+        note = ""
     }
     function take_off(side, index) {
         const rows = {}
@@ -99,13 +123,14 @@ Item {
         theme: view.theme
         y: 26
         width: parent.width - 200
-        text: view.wrong || view.note || "Drag a widget to move it. A copy of config.yaml is kept before every change."
+        text: view.wrong || view.note || "Drag a widget to move it. Nothing changes until you press Save."
         font.pixelSize: 12
         color: view.wrong || view.note ? view.theme.colors.accent : view.theme.colors.textTertiary
     }
     PrefsChip {
         theme: view.theme
         anchors.right: parent.right
+        visible: !view.dirty
         label: "Undo" + (view.state?.undo ? "  (" + view.state.undo + ")" : "")
         enabled: (view.state?.undo ?? 0) > 0
         onPressed: {
@@ -124,7 +149,7 @@ Item {
             PrefsChip {
                 required property var modelData
                 theme: view.theme
-                label: view.title(modelData)
+                label: view.title(modelData) + (view.edits[modelData.name] ? "  \u2022" : "")
                 on: view.bar?.name === modelData.name
                 onPressed: {
                     view.adding = ""
@@ -139,6 +164,7 @@ Item {
                 required property var modelData
                 theme: view.theme
                 label: "+ Add a bar for " + view.screenName(modelData)
+                enabled: !view.dirty      // it writes at once, so save or discard first
                 onPressed: {
                     view.prefs.keep(view.chosen)
                     view.prefs.call(view.prefs.script("bars-add", modelData.name), view.take)

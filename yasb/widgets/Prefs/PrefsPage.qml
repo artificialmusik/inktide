@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "../Ink"
 import Yasb
 import "../Shortcuts"
 
@@ -13,12 +14,35 @@ Item {
     required property var bar         // the bar this island sits on
     required property var alerts
     required property var bluetooth
+    required property var island      // whose tabs the Island page chooses
     property string section: "launcher"
     signal picked(string section)
     signal jump(string tab)
     signal launched
     signal keep(string detail)        // about to make a change that rebuilds the bar
     property string detail: ""        // which part of a page to come back to
+
+    // Changes on a page wait for Save. Leaving with some still waiting asks first.
+    readonly property bool dirty: shown.item?.dirty ?? false
+    property var after: null          // where you were going when asked
+    function ask(leave) { after = leave }
+    function leave(action) {
+        if (dirty)
+            ask(action)
+        else
+            action()
+    }
+    function answer(choice) {
+        const go = after
+        after = null
+        if (choice === "save") {
+            shown.item.save()
+        } else if (choice === "discard") {
+            shown.item.discard()
+            go?.()
+        }
+    }
+    property string undone: ""        // said once when a save had to be taken back
 
     readonly property string home: "{{HOME_FWD}}/.config/yasb/"
 
@@ -86,6 +110,7 @@ Item {
         ["launcher", "\ue721", "Launcher"],
         ["switches", "\ue73a", "Switches"],
         ["screens", "\ue7f4", "Screens"],
+        ["island", "\ue8a9", "Island"],
         ["bars", "\ue90c", "Bars"],
         ["backup", "\ue81c", "Backup"]
     ]
@@ -113,6 +138,7 @@ Item {
         ["A look per workspace", "switches", "wallpaper theme"],
         ["Matching icons", "switches", "logos tint"],
         ["Widgets on the bars", "bars", "move add remove order layout"],
+        ["Island tabs", "island", "pages add remove enable disable ai usage weather media calendar system clocks pomodoro timer stopwatch alarms order reorder notifications phone dashboard"],
         ["Bar height and edge", "bars", "thickness size top bottom"],
         ["Back up your settings", "backup", "save export copy"],
         ["Restore a backup", "backup", "import undo"],
@@ -152,6 +178,10 @@ Item {
         if (!found)
             return
         find.text = ""
+        if (found.section !== section)
+            leave(() => open(found))
+    }
+    function open(found) {
         if (found.run) {
             starter.command = Array.from(found.run)
             starter.start()
@@ -165,6 +195,7 @@ Item {
     Component.onCompleted: {
         find.forceActiveFocus()
         call(script("screens"), takeScreens)
+        call(script("undone"), data => { if (data?.undone) undone = data.undone })
     }
 
     Rectangle {
@@ -172,6 +203,14 @@ Item {
         height: parent.height
         radius: 18
         color: page.theme.colors.card
+
+        // The orange drop that flows to the page you are on
+        Item {
+            x: 10
+            y: 10
+            width: parent.width - 20
+            Droplet { id: railDrop; vertical: true; radius: 14; color: page.theme.colors.accent }
+        }
 
         Column {
             x: 10
@@ -220,12 +259,15 @@ Item {
                     readonly property bool away: page.elsewhere.some(e => e[0] === modelData[0])
                     width: parent.width
                     height: gap ? 14 : 38
+                    readonly property bool chosen: page.section === modelData[0]
+                    onChosenChanged: if (chosen) railDrop.target = entry
+                    Component.onCompleted: if (chosen) railDrop.target = entry
 
                     Rectangle {
                         visible: !entry.gap
                         anchors.fill: parent
                         radius: 12
-                        color: page.section === entry.modelData[0] ? page.theme.colors.accent : over.containsMouse ? page.theme.colors.hover : "transparent"
+                        color: page.section !== entry.modelData[0] && over.containsMouse ? page.theme.colors.hover : "transparent"
 
                         Text {
                             x: 12
@@ -234,13 +276,15 @@ Item {
                             font.family: page.theme.popup.iconFont.family
                             font.pixelSize: 15
                             color: page.section === entry.modelData[0] ? page.theme.colors.textOnAccent : page.theme.colors.text
+                            Behavior on color { ColorAnimation { duration: 240; easing.type: Easing.InQuad } }
                         }
                         PrefsText {
                             theme: page.theme
                             x: 40
                             anchors.verticalCenter: parent.verticalCenter
-                            text: entry.modelData[2]
+                            text: entry.modelData[2] + (page.dirty && page.section === entry.modelData[0] ? "  \u2022" : "")
                             color: page.section === entry.modelData[0] ? page.theme.colors.textOnAccent : page.theme.colors.text
+                            Behavior on color { ColorAnimation { duration: 240; easing.type: Easing.InQuad } }
                         }
                         PrefsText {
                             theme: page.theme
@@ -257,10 +301,9 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (entry.away)
-                                    page.jump(entry.modelData[0])
-                                else
-                                    page.picked(entry.modelData[0])
+                                const key = entry.modelData[0], away = entry.away
+                                if (key !== page.section)
+                                    page.leave(() => away ? page.jump(key) : page.picked(key))
                             }
                         }
                     }
@@ -277,10 +320,12 @@ Item {
         color: page.theme.colors.card
 
         Loader {
+            id: shown
             anchors.fill: parent
             anchors.margins: 18
+            anchors.bottomMargin: page.dirty || page.undone ? 64 : 18
             visible: page.query === ""
-            sourceComponent: page.section === "switches" ? switches : page.section === "bars" ? bars : page.section === "backup" ? backup : page.section === "screens" ? screens : launcher
+            sourceComponent: page.section === "switches" ? switches : page.section === "bars" ? bars : page.section === "backup" ? backup : page.section === "screens" ? screens : page.section === "island" ? islandTabs : launcher
         }
     }
     // Search results take the page's place while there is something typed
@@ -349,9 +394,73 @@ Item {
         }
     }
 
+    // Unsaved changes, or word that a save was taken back
+    Rectangle {
+        x: 192
+        y: parent.height - height - 12
+        width: parent.width - x - 12
+        height: 44
+        radius: 14
+        visible: page.query === "" && (page.dirty || page.undone !== "")
+        color: page.theme.colors.control
+        border.width: 1
+        border.color: page.theme.colors.accent
+
+        PrefsText {
+            theme: page.theme
+            x: 14
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - buttons.width - 36
+            text: page.dirty ? "\u2022  Unsaved changes. They are lost if you leave without saving." : page.undone
+            color: page.theme.colors.accent
+        }
+        Row {
+            id: buttons
+            anchors.right: parent.right
+            anchors.rightMargin: 7
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            PrefsChip { theme: page.theme; visible: page.dirty; label: "Discard"; onPressed: shown.item.discard() }
+            PrefsChip { theme: page.theme; visible: page.dirty; label: "Save"; on: true; onPressed: shown.item.save() }
+            PrefsChip { theme: page.theme; visible: !page.dirty; label: "OK"; onPressed: page.undone = "" }
+        }
+    }
+
+    // Asked on the way out
+    Rectangle {
+        anchors.fill: parent
+        radius: 18
+        color: Qt.alpha("black", 0.6)
+        visible: page.after !== null && page.dirty
+
+        MouseArea { anchors.fill: parent; hoverEnabled: true }
+        Rectangle {
+            anchors.centerIn: parent
+            width: 440
+            height: 150
+            radius: 18
+            color: page.theme.colors.card
+            border.width: 2
+            border.color: page.theme.colors.accent
+
+            PrefsText { theme: page.theme; x: 22; y: 20; text: "You have unsaved changes"; font.pixelSize: 17; font.weight: 600 }
+            PrefsText { theme: page.theme; x: 22; y: 52; text: "If you leave now, they will be lost."; color: page.theme.colors.textSecondary }
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: 18
+                y: 100
+                spacing: 8
+                PrefsChip { theme: page.theme; label: "Keep editing"; onPressed: page.answer("stay") }
+                PrefsChip { theme: page.theme; label: "Discard and leave"; onPressed: page.answer("discard") }
+                PrefsChip { theme: page.theme; label: "Save"; on: true; onPressed: page.answer("save") }
+            }
+        }
+    }
+
     Component { id: launcher; PrefsLauncher { prefs: page } }
     Component { id: switches; PrefsSwitches { prefs: page } }
     Component { id: bars; PrefsBars { prefs: page } }
     Component { id: backup; PrefsBackup { prefs: page } }
     Component { id: screens; PrefsScreens { prefs: page } }
+    Component { id: islandTabs; PrefsIsland { prefs: page } }
 }

@@ -73,10 +73,11 @@ Item {
 
             x: 8
             anchors.verticalCenter: parent.verticalCenter
-            text: root.layout
-            color: root.theme.colors.text
+            text: root.layout.charAt(0).toUpperCase() + root.layout.slice(1).replace("_", " ")
+            color: root.theme.colors.textSecondary
             opacity: root.open ? 1 : 0
-            font: glyph.font
+            font.family: root.theme.popup.font.family
+            font.pixelSize: 13
 
             Behavior on opacity { NumberAnimation { duration: 200 } }
         }
@@ -92,6 +93,9 @@ Item {
         onClicked: mouse => mouse.button === Qt.LeftButton ? root.togglePopup() : root.run(["layout-next", root.screenKey])
         onWheel: wheel => root.run([wheel.angleDelta.y > 0 ? "layout-previous" : "layout-next", root.screenKey])
     }
+
+    // Every hover label on this bar, in ink
+    InkTips { bar: root.bar }
 
     Process { id: sender }
     Timer { id: after; interval: 200; onTriggered: state.run() }
@@ -125,6 +129,9 @@ Item {
         id: popup
 
         property real reveal: 0
+        // The drop sits under the pointer, and flows back to the current layout when it leaves
+        property Item under: null
+        property Item current: null
 
         objectName: "menu"
         title: "Layouts"
@@ -135,7 +142,10 @@ Item {
         backdropItem: surface
         enter: NumberAnimation { target: popup; property: "reveal"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
         exit: NumberAnimation { target: popup; property: "reveal"; to: 0; duration: root.theme.popup.closeDuration; easing.type: Easing.InCubic }
-        onVisibleChanged: if (!visible) reveal = 0
+        onVisibleChanged: if (!visible) {
+            reveal = 0
+            under = null
+        }
 
         // The drop-down hangs from the bar as one piece with it
         Ink {
@@ -159,6 +169,29 @@ Item {
             color: "transparent"
             opacity: Math.min(1, popup.reveal * 2.5)
 
+            Rectangle {
+                x: grid.x - 6
+                y: grid.y - 6
+                width: grid.width + 12
+                height: grid.height + 12
+                radius: 16
+                color: root.theme.colors.card
+                opacity: grid.opacity
+            }
+            Item {
+                x: grid.x
+                y: grid.y
+                width: grid.width
+                height: grid.height
+                opacity: grid.opacity
+                GridDrop {
+                    id: pick
+                    radius: 12
+                    color: root.theme.colors.accent
+                    target: popup.under ?? popup.current
+                }
+            }
+
             Grid {
                 opacity: Math.max(0, popup.reveal * 2 - 1)
                 id: grid
@@ -167,6 +200,8 @@ Item {
                 y: 12
                 columns: 2
                 spacing: 6
+
+                HoverHandler { onHoveredChanged: if (!hovered) popup.under = null }
 
                 Repeater {
                     // Astur's own cycle order, with its Material Design icons
@@ -184,11 +219,16 @@ Item {
                         required property var modelData
                         readonly property string name: modelData.key.replace("_", " ")
                         readonly property bool chosen: root.layout === name
+                        readonly property bool lit: pick.target === tile
+                        onChosenChanged: if (chosen) popup.current = tile
+                        Component.onCompleted: if (chosen) popup.current = tile
 
                         width: 147
                         height: 36
-                        radius: 10
-                        color: chosen ? root.theme.colors.accent : over.containsMouse ? root.theme.colors.hover : root.theme.colors.card
+                        radius: 12
+                        color: "transparent"
+                        border.width: chosen && !lit ? 1 : 0
+                        border.color: root.theme.colors.accent
 
                         Text {
                             x: 10
@@ -196,7 +236,8 @@ Item {
                             text: String.fromCodePoint(tile.modelData.code)
                             font.family: "JetBrainsMono NFP"
                             font.pixelSize: 16
-                            color: tile.chosen ? root.theme.colors.textOnAccent : root.theme.colors.accent
+                            color: tile.lit ? root.theme.colors.textOnAccent : root.theme.colors.accent
+                            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InQuad } }
                         }
                         Text {
                             x: 34
@@ -204,13 +245,15 @@ Item {
                             text: tile.name.charAt(0).toUpperCase() + tile.name.slice(1)
                             font.family: root.theme.popup.font.family
                             font.pixelSize: 12
-                            color: tile.chosen ? root.theme.colors.textOnAccent : root.theme.colors.text
+                            color: tile.lit ? root.theme.colors.textOnAccent : root.theme.colors.text
+                            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InQuad } }
                         }
                         MouseArea {
                             id: over
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
+                            onEntered: popup.under = tile
                             onClicked: {
                                 root.run(["layout-set", root.screenKey, tile.modelData.key])
                                 popup.close()

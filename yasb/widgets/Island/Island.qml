@@ -109,6 +109,12 @@ Item {
     // What the pop-out is showing: the page tabs, and the bar item it hangs under
     property list<string> group: []
     property Item anchorItem: root
+    // Going to a page from inside the island gives it a tab for now, chosen or not
+    function showTab(key) {
+        if (!group.includes(key))
+            group = Array.from(group).concat(key)
+        tab = key
+    }
     readonly property bool showing: panel.target === 1
     property real shutAt: 0
     property Item shutAnchor: null
@@ -121,12 +127,79 @@ Item {
         return bar.slots.some(slot => Array.from(slot.content.children).some(child => child.modelData?.name === name))
     }
 
-    // The date opens whatever has no icon of its own on this bar
+    // Each page's tab. The ones with a hint can be turned on or off under Settings, Island.
+    readonly property var pageInfo: [
+        { key: "dash", glyph: "\ue80a", name: "Dashboard", hint: "Everything at once" },
+        { key: "media", glyph: "\ue8d6", name: "Media", hint: "Playing now and your apps" },
+        { key: "today", glyph: "\ue787", name: "Today", hint: "Calendar and what is coming" },
+        { key: "notes", glyph: "\uea8f", name: "Alerts", hint: "Notifications" },
+        { key: "phone", glyph: "\ue8ea", name: "Phone", hint: "Your phone's alerts" },
+        { key: "weather", glyph: "\ue706", name: "Weather", hint: "Forecast" },
+        { key: "alarms", glyph: "\ue823", name: "Clocks", hint: "Pomodoro, timers and alarms" },
+        { key: "system", glyph: "\ue7f4", name: "System", hint: "This PC's readings" },
+        { key: "ai", glyph: "\ue99a", name: "AI", hint: "AI usage limits" },
+        { key: "walls", glyph: "\ue8b9", name: "Wallpapers", hint: "Pictures and colors" },
+        { key: "icons", glyph: "\ue70f", name: "Icons" },
+        { key: "settings", glyph: "\ue713", name: "Settings" }
+    ]
+
+    // Your choices; a page you have not chosen for is offered unless its own bar item already opens it
+    readonly property string tabsFile: FileStore.dataPath(root, "island-pages")
+    property var pageChoice: ({})
+    function readTabs() {
+        let read = {}
+        if (FileStore.exists(tabsFile))
+            try { read = JSON.parse(FileStore.read(tabsFile)) } catch (e) { }
+        pageChoice = read
+    }
+    function onBarAlready(key) {
+        return key !== "media" && !!owners[key] && onBar(owners[key])
+    }
+    function inTabs(key) {
+        return key === "settings" || (pageChoice[key] ?? !onBarAlready(key))
+    }
+    // Your order; pages it does not name keep their usual place at the end
+    function orderedPages() {
+        const saved = (pageChoice.order ?? []).filter(key => allPages.includes(key))
+        return saved.concat(allPages.filter(key => !saved.includes(key)))
+    }
+    function tabPages() {
+        readTabs()
+        return orderedPages().filter(inTabs)
+    }
+    function setOrder(keys) {
+        keepTabs(Object.assign({}, pageChoice, { order: keys }))
+    }
+    function setInTabs(key, on) {
+        const next = Object.assign({}, pageChoice)
+        next[key] = on
+        keepTabs(next)
+    }
+    function resetTabs() { keepTabs({}) }
+    function keepTabs(choice) {
+        pageChoice = choice
+        FileStore.write(tabsFile, JSON.stringify(choice))
+        group = orderedPages().filter(inTabs)      // the open tabs follow at once
+    }
+
+    // The date opens the pages chosen for the island, on the first of them
     function toggle() {
-        openPages(allPages.filter(key => key === "media" || !owners[key] || !onBar(owners[key])), "dash", root)
+        const pages = tabPages()
+        openPages(pages, pages[0], root)
+    }
+
+    // Settings with changes not yet saved: ask before they are thrown away
+    function held(leave) {
+        const page = settingsPage.item
+        if (!page?.dirty || !panel.visible || panel.target !== 1 || tab !== "settings")
+            return false
+        page.ask(leave)
+        return true
     }
 
     function openPages(keys, key, from) {
+        if (held(() => openPages(keys, key, from)))
+            return
         const open = panel.visible && panel.target === 1
         if (open && anchorItem === from) {
             close()
@@ -155,6 +228,8 @@ Item {
     }
 
     function close() {
+        if (held(() => close()))
+            return
         if (panel.target === 1) {
             shutAt = Date.now()
             shutAnchor = anchorItem
@@ -170,6 +245,8 @@ Item {
     // The icon editor: media apps, system tools, bar shortcuts and the logo menu
     property string editGroup: "media"
     function editIcons(which, from) {
+        if (held(() => editIcons(which, from)))
+            return
         editGroup = which
         if (panel.visible && panel.target === 1) {
             if (!group.includes("icons"))
@@ -177,7 +254,7 @@ Item {
             tab = "icons"
             return
         }
-        openPages(allPages.filter(key => key === "media" || !owners[key] || !onBar(owners[key])).concat("icons"), "icons", from ?? root)
+        openPages(tabPages().concat("icons"), "icons", from ?? root)
     }
 
     // Settings, opened on its own from the logo menu
@@ -213,7 +290,7 @@ Item {
             tab = "settings"
             return
         }
-        openPages(allPages.filter(key => key === "media" || !owners[key] || !onBar(owners[key])), "settings", from ?? root)
+        openPages(tabPages(), "settings", from ?? root)
     }
 
     ShortcutStore {
@@ -610,14 +687,25 @@ Item {
 
         property int target: 0
         property real open: target
-        onTargetChanged: if (target === 1) shortcuts.load()
+        onTargetChanged: if (target === 1) {
+            shortcuts.load()
+            drip.restart()
+        }
+        // One drop lets go of the foot as the island arrives
+        property real fall: 0
+        SequentialAnimation {
+            id: drip
+            PropertyAction { target: panel; property: "fall"; value: 0 }
+            PauseAnimation { duration: 280 }
+            NumberAnimation { target: panel; property: "fall"; from: 0; to: 1; duration: 440; easing.type: Easing.InQuad }
+        }
         readonly property real shoulder: 18
         // How wide the island is on the bar; the panel grows out of exactly that
         property real notch: 260
         // The dashboard is the big view; every other tab keeps the small one
         readonly property bool big: ["dash", "media", "system", "walls", "today", "alarms", "ai", "weather", "notes", "phone", "icons", "settings"].includes(root.tab)
-        readonly property real fullWidth: big ? 1108 : 588
-        readonly property real fullHeight: big ? 700 : 310
+        readonly property real fullWidth: root.tab === "dash" ? 1180 : big ? 1108 : 588
+        readonly property real fullHeight: root.tab === "dash" ? 780 : big ? 700 : 310
         // What is drawn glides between the two sizes
         property real drawnWidth: fullWidth
         property real drawnHeight: fullHeight
@@ -654,6 +742,17 @@ Item {
         }
 
         Shortcut { sequence: "Escape"; onActivated: root.close() }
+
+        Rectangle {
+            width: 13 - 5 * panel.fall
+            height: width + 6 * panel.fall
+            radius: width / 2
+            x: (parent.width - width) / 2 + panel.drawnWidth * 0.16
+            y: root.low ? parent.height - body.height - height - 2 - 18 * panel.fall : body.height + 2 + 18 * panel.fall
+            visible: panel.fall > 0 && panel.fall < 1 && panel.target === 1
+            opacity: 1 - panel.fall * panel.fall
+            color: Qt.alpha(root.theme.popup.background, Math.max(root.theme.popup.background.a, 0.92))
+        }
 
         Item {
             id: body
@@ -704,37 +803,45 @@ Item {
                     onClicked: root.close()
                 }
 
+                Rectangle {
+                    x: 12
+                    y: 8
+                    width: tabs.width + 8
+                    height: 36
+                    radius: 18
+                    color: root.theme.colors.card
+                    // A click that misses a tab by a hair must not fold the island away
+                    MouseArea { anchors.fill: parent }
+                }
+                Item {
+                    x: 16
+                    y: 12
+                    width: tabs.width
+                    height: 28
+                    Droplet { id: tabDrop; color: root.theme.colors.accent }
+                }
+
                 Row {
+                    id: tabs
                     x: 16
                     y: 12
                     spacing: 4
 
                     Repeater {
-                        model: [
-                            { key: "dash", glyph: "\ue80a", name: "Dashboard" },
-                            { key: "media", glyph: "\ue8d6", name: "Media" },
-                            { key: "today", glyph: "\ue787", name: "Today" },
-                            { key: "notes", glyph: "\uea8f", name: "Alerts" },
-                            { key: "phone", glyph: "\ue8ea", name: "Phone" },
-                            { key: "weather", glyph: "\ue706", name: "Weather" },
-                            { key: "alarms", glyph: "\ue916", name: "Alarms" },
-                            { key: "system", glyph: "\ue7f4", name: "System" },
-                            { key: "ai", glyph: "\ue99a", name: "AI" },
-                            { key: "walls", glyph: "\ue8b9", name: "Wallpapers" },
-                            { key: "icons", glyph: "\ue70f", name: "Icons" },
-                            { key: "settings", glyph: "\ue713", name: "Settings" }
-                        ].filter(page => root.group.includes(page.key))
+                        model: root.group.map(key => root.pageInfo.find(page => page.key === key)).filter(page => page)
 
                         Rectangle {
                             id: chip
 
                             required property var modelData
                             readonly property bool chosen: root.tab === modelData.key
+                            onChosenChanged: if (chosen) tabDrop.target = chip
+                            Component.onCompleted: if (chosen) tabDrop.target = chip
 
                             height: 28
                             width: chipRow.implicitWidth + 20
                             radius: 14
-                            color: chosen ? root.theme.colors.accent : chipArea.containsMouse ? root.theme.colors.hover : root.theme.colors.card
+                            color: !chosen && chipArea.containsMouse ? root.theme.colors.hover : "transparent"
                             Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                             Row {
@@ -746,6 +853,7 @@ Item {
                                     text: chip.modelData.glyph
                                     font.pixelSize: 13
                                     color: chip.chosen ? root.theme.colors.textOnAccent : root.theme.colors.text
+                                    Behavior on color { ColorAnimation { duration: 240; easing.type: Easing.InQuad } }
                                 }
                                 Words {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -753,6 +861,7 @@ Item {
                                     text: chip.modelData.name
                                     elide: Text.ElideNone
                                     color: chip.chosen ? root.theme.colors.textOnAccent : root.theme.colors.text
+                                    Behavior on color { ColorAnimation { duration: 240; easing.type: Easing.InQuad } }
                                 }
                             }
                             MouseArea {
@@ -761,7 +870,9 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.tab = chip.modelData.key
+                                    const key = chip.modelData.key
+                                    if (key !== root.tab && !root.held(() => root.tab = key))
+                                        root.tab = key
                                 }
                             }
                         }
@@ -918,19 +1029,21 @@ Item {
 
                     // Settings: the launcher, switches, bars and backups
                     Loader {
+                        id: settingsPage
                         anchors.fill: parent
                         active: panel.visible && root.tab === "settings"
                         sourceComponent: PrefsPage {
                             theme: root.theme
                             store: shortcuts
                             bar: root.bar
+                            island: root
                             alerts: center
                             bluetooth: radio
                             section: root.settingsSection
                             detail: root.settingsDetail
                             onKeep: detail => root.keepSettings(detail)
                             onPicked: which => root.settingsSection = which
-                            onJump: tab => tab === "icons" ? root.editIcons(root.editGroup) : (root.tab = tab)
+                            onJump: tab => tab === "icons" ? root.editIcons(root.editGroup) : root.showTab(tab)
                             onLaunched: root.close()
                         }
                     }

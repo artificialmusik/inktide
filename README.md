@@ -17,9 +17,10 @@ The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axen
 ## What you get
 
 - **Bars:** top bars for each monitor and an auto-hiding dock. One click swaps top and bottom.
-- **Settings page:** a search box that launches apps and jumps to settings, plus pages for the launcher, switches, screens, bars and backups.
+- **Settings page:** a search box that launches apps and jumps to settings, plus pages for the launcher, switches, screens, island, bars and backups. Changes save together, and a save that breaks the bar is undone.
 - **Any number of screens:** name each one, and give it its own bar, colors and wallpaper.
-- **Island:** dashboard, media, calendar, clock, system, AI usage, weather, notifications and wallpapers in one large drop-down.
+- **Island:** dashboard, media, calendar, clocks with a Pomodoro, system, AI usage, weather, notifications and wallpapers in one large drop-down. Pick its tabs and their order.
+- **Ink:** drop-downs pour and wobble, highlights flow like drops, hover labels drip from the bar, and the system panel fills like liquid.
 - **Wallpapers:** still pictures or live ones (through [Frame](https://github.com/aliumutidiz/frame-rust)), different on each monitor.
 - **Colors:** presets, colors matched to the picture, your own two tones, dark or light, opacity, contrast and saturation, and optionally Windows itself following along.
 - **Your own icons:** add, remove, rename and drag the media apps, system tools, bar shortcuts and logo menu, with app logos drawn in your theme color.

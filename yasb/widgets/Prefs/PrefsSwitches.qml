@@ -23,6 +23,28 @@ Item {
     property var second: null
     function takePin(d) { if (d) pinned = d.pinned ?? false }
     function takeSecond(d) { if (d) second = d.on ?? true }
+    // These three rewrite config.yaml, so they wait for Save and go in together
+    property var want: ({})
+    readonly property bool dirty: Object.keys(want).length > 0
+    function stage(key, value, saved) {
+        const all = Object.assign({}, want)
+        if (value === saved)
+            delete all[key]
+        else
+            all[key] = value
+        want = all
+    }
+    function save() {
+        prefs.keep("")
+        prefs.call(prefs.script("toggle", Object.keys(want)), data => {
+            if (!data?.done)
+                return
+            want = ({})
+            prefs.call(powershell("dock_pin.ps1", []), takePin)
+            prefs.call(powershell("second_bar.ps1", []), takeSecond)
+        })
+    }
+    function discard() { want = ({}) }
 
     // ---- looks
     property var windows: null
@@ -38,7 +60,6 @@ Item {
     property bool auto: false
     property string link: "colors"
 
-    Process { id: flipper; command: ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", view.prefs.home + "flip_bars.ps1"] }
     Process { id: painter }
     function paint(extra) {
         painter.command = ["conhost.exe", "--headless", "pwsh", "-NoProfile", "-File", prefs.home + "theme.ps1"].concat(extra)
@@ -102,7 +123,7 @@ Item {
         theme: view.theme
         y: 26
         width: parent.width
-        text: "The same settings as the toggles around the bar, gathered here."
+        text: "The same settings as the toggles around the bar. The three under Bars wait for Save."
         font.pixelSize: 12
         color: view.theme.colors.textTertiary
     }
@@ -138,25 +159,17 @@ Item {
         Line {
             title: "Pin the dock"
             hint: "Always shown, with room kept for it"
-            on: view.pinned === true
+            on: (view.want.pin ?? view.pinned) === true
             enabled: view.pinned !== null
-            onPressed: {
-                view.pinned = !view.pinned
-                view.prefs.keep("")
-                view.prefs.call(view.powershell("dock_pin.ps1", ["-Toggle"]), view.takePin)
-            }
+            onPressed: view.stage("pin", !(view.want.pin ?? view.pinned), view.pinned)
         }
         Line {
             readonly property var other: Array.from(Qt.application.screens)
                 .find(s => view.prefs.keys[s.name] === "side") ?? null
             title: other ? Screens.label(other, Array.from(Qt.application.screens), view.prefs.names) + " screen's bar" : "Second screen's bar"
-            on: view.second === true
+            on: (view.want.second ?? view.second) === true
             enabled: view.second !== null
-            onPressed: {
-                view.second = !view.second
-                view.prefs.keep("")
-                view.prefs.call(view.powershell("second_bar.ps1", ["-Toggle"]), view.takeSecond)
-            }
+            onPressed: view.stage("second", !(view.want.second ?? view.second), view.second)
         }
         Line {
             title: "Flip top and bottom"
@@ -169,10 +182,8 @@ Item {
                 anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 label: "Flip"
-                onPressed: {
-                    view.prefs.keep("")
-                    flipper.start()
-                }
+                on: view.want.flip === true
+                onPressed: view.stage("flip", !view.want.flip, false)
             }
         }
     }
