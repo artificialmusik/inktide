@@ -6,13 +6,21 @@ A Windows 11 desktop built on [YASB 3](https://github.com/amnweb/yasb): floating
 
 ## Showcase
 
-![A moving preview of the desktop: scrolling windows, the dashboard, and wallpapers splashing in](docs/showcase.gif)
+[![A moving preview: the title, the logo menu, the island's tabs, the wallpaper wheel, colors following the wallpaper and scrolling windows](docs/showcase.gif)](https://github.com/artificialmusik/inktide/raw/main/docs/showcase.mp4)
 
-https://github.com/user-attachments/assets/4def0c11-0959-4dbf-8f97-4a94f70f7025
+**[Watch with sound](https://github.com/artificialmusik/inktide/raw/main/docs/showcase.mp4)** (45 seconds, 22 MB)
 
-**[Download the full showcase with sound](https://github.com/artificialmusik/inktide/raw/main/docs/showcase.mp4)** (2 minutes 18 seconds, 20 MB). Private details are pixelated.
+<details>
+<summary><b>Vertical cut</b>, for phones (29 seconds)</summary>
+<br>
+<p align="center">
+<a href="https://github.com/artificialmusik/inktide/raw/main/docs/showcase-vertical.mp4"><img src="docs/showcase-vertical.gif" width="270" alt="The same tour in a tall frame"></a>
+<br>
+<a href="https://github.com/artificialmusik/inktide/raw/main/docs/showcase-vertical.mp4"><b>Watch with sound</b></a> (10 MB)
+</p>
+</details>
 
-The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axenide/Ambxst), and the moving waves are a Steam Workshop live wallpaper. Neither is included in this repository. The music was generated for this video.
+Private details are blurred. The wallpapers carrying the Ambxst logo are by [Axenide](https://github.com/Axenide/Ambxst), and the moving waves are a Steam Workshop live wallpaper. Neither is included in this repository. The music was generated for these videos.
 
 ## What you get
 
