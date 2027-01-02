@@ -32,6 +32,7 @@ Private details are blurred. The wallpapers carrying the Ambxst logo are by [Axe
 - **Wallpapers:** still pictures or live ones (through [Frame](https://github.com/aliumutidiz/frame-rust)), different on each monitor.
 - **Colors:** presets, colors matched to the picture, your own two tones, dark or light, opacity, contrast and saturation, and optionally Windows itself following along.
 - **Your own icons:** add, remove, rename and drag the media apps, system tools, bar shortcuts and logo menu, with app logos drawn in your theme color.
+- **Over games:** press Start during a full-screen game and the bar comes up with it, drop-downs and all.
 - **Extras:** per-app volume, screen color picker, sliding tray, Ctrl+drag to reorder bar items.
 
 Full tour: [docs/FEATURES.md](docs/FEATURES.md).

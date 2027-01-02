@@ -23,6 +23,7 @@
 | `prefs.ps1` | Does the Settings page's work: reads and writes the launcher and bar settings, names screens, adds bars, backs up and restores |
 | `guard.ps1` | Watches the bar for half a minute after a save; if it stops or a widget fails to load, restores the previous settings and restarts it |
 | `second_bar.ps1` | Turns the second screen's bar on or off (Settings, Switches) |
+| `over_game.ps1` | Brings the bar up over a full-screen game while the Start menu is open. The island starts it; one copy runs and leaves when the bar does. `-Log <file>` records which programs come to the front |
 | `windows_colors.ps1` | Makes Windows follow the bar's colors; backs yours up first |
 | `get-apps.ps1` (top folder) | Downloads the latest releases and checks them |
 

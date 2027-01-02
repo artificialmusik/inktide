@@ -11,6 +11,11 @@
 - **System panel:** click the temperature dial. Cards rise in, memory, video memory and liquid fill like vessels, and clicking a card lists what is using it.
 - **Logo menu:** pours from the corner, with your own shortcuts, Settings and the menu editor.
 
+## Over a full-screen game
+- **Start key:** the bar comes up in front of the game along with the Start menu. Click what you need; Start closes, and the bar and its drop-down stay. Click back into the game to put the bar away.
+- **Ctrl+Alt+B:** brings the bar under the pointer forward without Start. A second press opens the island, for a game that keeps itself on top.
+- The game loses focus while you use the bar, so some games pause or minimize. Borderless windowed mode behaves better than exclusive full screen.
+
 ## Island
 Click the date. Under **Settings, Island** you choose which pages get a tab and drag them into your order; the island opens on the top one, and Settings is always last. AI usage, weather, notifications, phone and other pages that already open from their own bar items can be given a tab too.
 

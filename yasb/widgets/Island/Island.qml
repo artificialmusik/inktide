@@ -28,6 +28,26 @@ Item {
     required property BarBase bar
     readonly property var theme: bar.theme
 
+    // Over a full-screen game the bar sits underneath it. This brings the bar under the pointer to the
+    // front and hands it the keyboard, so the game lets go of the mouse; click the game to go back.
+    Hotkey {
+        keys: "ctrl+alt+b"
+        screen: "cursor"
+        onActivated: root.reach()
+    }
+
+    // A game that holds itself on top still covers the bar, so a second press opens the island,
+    // whose drop-down sits above it.
+    function reach() {
+        const window = root.Window.window
+        if (window.active) {
+            toggle()
+            return
+        }
+        window.raise()
+        window.requestActivate()
+    }
+
     property string tab: "media"
     // Money in calendar titles is masked while this is on; remembered in a small file
     property bool hideMoney: false
@@ -42,7 +62,16 @@ Item {
         FileStore.write(privacyFile, hideMoney ? "1" : "0")
     }
 
-    Component.onCompleted: hideMoney = FileStore.exists(privacyFile) && FileStore.read(privacyFile) === "1"
+    Component.onCompleted: {
+        hideMoney = FileStore.exists(privacyFile) && FileStore.read(privacyFile) === "1"
+        overGame.run()
+    }
+
+    // Lifts the bar over a full-screen game while the Start menu is open (one watcher for all bars)
+    Process {
+        id: overGame
+        command: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{{HOME_FWD}}/.config/yasb/over_game.ps1", "-Start"]
+    }
     property real now: Date.now()
     readonly property var icons: ({ previous: "\uf8ac", play: "\uf5b0", pause: "\uf8ae", next: "\uf8ad",
         shuffle: "\ue8b1", repeat: "\ue8ee", repeatOne: "\ue8ed", music: "\ue8d6", close: "\ue711" })
