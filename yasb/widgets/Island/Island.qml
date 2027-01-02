@@ -67,10 +67,10 @@ Item {
         overGame.run()
     }
 
-    // Lifts the bar over a full-screen game while the Start menu is open (one watcher for all bars)
+    // Lifts the bar over a full-screen game while the Start menu is open (the helper's watcher, one for all bars)
     Process {
         id: overGame
-        command: ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{{HOME_FWD}}/.config/yasb/over_game.ps1", "-Start"]
+        command: ["{{HOME_FWD}}/.config/yasb/yasb-query.exe", "over-game"]
     }
     property real now: Date.now()
     readonly property var icons: ({ previous: "\uf8ac", play: "\uf5b0", pause: "\uf8ae", next: "\uf8ad",

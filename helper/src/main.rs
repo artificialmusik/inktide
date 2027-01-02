@@ -6,6 +6,7 @@ mod cpu;
 mod data;
 mod layout;
 mod audio;
+mod overgame;
 mod phone;
 mod taskbar;
 mod top;
@@ -808,6 +809,11 @@ fn main() {
                     _ => layout::step(side, "previous"),
                 }
             }
+            // Lifts the bar over a full-screen game while the Start menu is open.
+            Some("over-game") => match std::env::args().nth(2).as_deref() {
+                Some("--watch") => overgame::run(std::env::args_os().nth(3).map(Into::into)),
+                _ => overgame::start(),
+            },
             // Start in the background only.
             Some("--daemon") => daemon(),
             Some("--start") => {

@@ -45,6 +45,17 @@ if ($Astur) { Copy-Tree (Join-Path $repo 'astur') $asturTarget }
 
 # The helper program. The ready-built copy comes from this repository's releases, and each file must match the
 # checksum GitHub publishes for it. -BuildHelper, or a failed download, builds it from helper\ instead.
+function Install-HelperFile($from, $name) {
+    $to = Join-Path $target $name
+    # A helper that is running cannot be overwritten, but it can be renamed out of the way
+    if (Test-Path $to) {
+        Remove-Item "$to.old-*" -Force -ErrorAction SilentlyContinue
+        Rename-Item $to "$name.old-$stamp"
+        $script:replacedHelper = $true
+    }
+    Copy-Item $from $to
+}
+
 function Get-Helper {
     $ProgressPreference = 'SilentlyContinue'
     $head = @{ 'User-Agent' = 'inktide'; Accept = 'application/vnd.github+json' }
@@ -61,7 +72,7 @@ function Get-Helper {
             Invoke-WebRequest $asset.browser_download_url -OutFile "$temp\$name" -Headers @{ 'User-Agent' = 'inktide' }
             if ("sha256:$((Get-FileHash "$temp\$name" -Algorithm SHA256).Hash)" -ne $asset.digest) { throw "$name does not match its checksum" }
         }
-        Copy-Item "$temp\yasb-panel.exe", "$temp\yasb-query.exe" $target -Force
+        foreach ($name in 'yasb-panel.exe', 'yasb-query.exe') { Install-HelperFile "$temp\$name" $name }
     } finally { Remove-Item $temp -Recurse -Force }
     "Helper: downloaded $($release.tag_name), checksums match."
     "Note: the helper is not code-signed, so your antivirus may flag or remove it. -BuildHelper builds it from source instead."
@@ -80,11 +91,14 @@ if ($haveHelper) {
     cargo build --release --manifest-path "$repo\helper\Cargo.toml"
     if ($LASTEXITCODE) { throw 'The helper did not build.' }
     $built = "$repo\helper\target\release\yasb-panel.exe"
-    Copy-Item $built "$target\yasb-panel.exe" -Force
+    Install-HelperFile $built 'yasb-panel.exe'
     # A console copy for repeated checks, so the mouse pointer does not flicker
-    python "$repo\helper\make-query-exe.py" $built "$target\yasb-query.exe"
-    if ($LASTEXITCODE) { Copy-Item $built "$target\yasb-query.exe" -Force; Write-Warning 'Python not found: the pointer may flicker while the bar checks readings.' }
+    $query = "$repo\helper\target\release\yasb-query.exe"
+    python "$repo\helper\make-query-exe.py" $built $query
+    if ($LASTEXITCODE) { $query = $built; Write-Warning 'Python not found: the pointer may flicker while the bar checks readings.' }
+    Install-HelperFile $query 'yasb-query.exe'
 } else {
     Write-Warning 'The helper was not installed: the download did not work and Rust (cargo) is not installed. Readings and drop-downs that use it stay empty. Run the installer again, or see docs/INSTALL.md.'
 }
+if ($replacedHelper) { 'An earlier helper was replaced. Sign out and back in so nothing keeps running the old one.' }
 "Files written to $target. Restart YASB. Then read docs/INSTALL.md, 'After installing'."

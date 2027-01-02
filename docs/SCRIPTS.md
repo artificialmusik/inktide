@@ -23,9 +23,10 @@
 | `prefs.ps1` | Does the Settings page's work: reads and writes the launcher and bar settings, names screens, adds bars, backs up and restores |
 | `guard.ps1` | Watches the bar for half a minute after a save; if it stops or a widget fails to load, restores the previous settings and restarts it |
 | `second_bar.ps1` | Turns the second screen's bar on or off (Settings, Switches) |
-| `over_game.ps1` | Brings the bar up over a full-screen game while the Start menu is open. The island starts it; one copy runs and leaves when the bar does. `-Log <file>` records which programs come to the front |
 | `windows_colors.ps1` | Makes Windows follow the bar's colors; backs yours up first |
 | `get-apps.ps1` (top folder) | Downloads the latest releases and checks them |
 
 ## The helper (`helper/`, Rust)
 `yasb-panel.exe` draws a few instant drop-downs and answers the bar's frequent questions (processor, audio, layout, a phone over adb) as JSON. `yasb-query.exe` is the same program marked as a console program, so starting it does not flash the busy pointer. `install.ps1` downloads both from the releases page; `-BuildHelper` builds them from this source instead.
+
+`yasb-query over-game` starts a small watcher that brings the bar up over a full-screen game while the Start menu is open. The island asks for it; one copy runs, and it leaves when the bar does. `yasb-panel over-game --watch <file>` records which programs come to the front, for troubleshooting.
